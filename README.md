@@ -1,6 +1,6 @@
 # sc_generative_synthesizer
 thunderstorm rain is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
-Script has following section:
+Script has following sections:
 
 -Scsynth server settings
 

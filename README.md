@@ -12,7 +12,7 @@ Script has following sections:
 
 -sound stream arguments and midi
 
--patters for two parallel sound streams
+-patterns for two parallel sound streams
 
 -routine with animatory graphic score (ScatterView3D), for ambisonic synth data array modulation,
 or any other user dependent parameters

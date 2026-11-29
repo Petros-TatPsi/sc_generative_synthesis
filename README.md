@@ -15,5 +15,7 @@ Script has following sections:
 -patterns for two parallel sound streams
 
 -routine with animatory graphic score (ScatterView3D), for ambisonic synth data array modulation,
-or any other user dependent parameters
+note sequence (index) array modulation (via polytope coordinate)
+or any other user dependent parameters.
+Current state of note sequence is random index of 12 vertice-polytope
 

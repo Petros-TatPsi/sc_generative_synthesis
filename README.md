@@ -1,2 +1,19 @@
 # sc_generative_synthesizer
-raindrops is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music
+raindrops is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
+Script has following section:
+
+-Scsynth server settings
+
+-synthesis notes
+
+-data array creation and wavetable
+
+-synth defintion
+
+-sound stream arguments and midi
+
+-patters for two parallel sound streams
+
+-routine with animatory graphic score (ScatterView3D), for ambisonic synth data array modulation,
+or any other user dependent parameters
+

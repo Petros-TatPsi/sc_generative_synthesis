@@ -1,5 +1,5 @@
 # sc_generative_synthesizer
-raindrops is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
+thunderstorm rain is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
 Script has following section:
 
 -Scsynth server settings

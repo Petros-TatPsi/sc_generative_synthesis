@@ -68,7 +68,7 @@ wt = signal.asWavetable;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////polytope simplex////////////////
-(~dvtn = 0.001pi.rand2;  ~polytope = 4;
+(~dvtn = 0.001pi.rand2;  ~polytope = 3;
 //~dvtn =0;
 ~theta=[45.degrad+~dvtn.rand2, 45.neg.degrad+~dvtn.rand2,
 			135.degrad+~dvtn.rand2, 135.neg.degrad+~dvtn.rand2 ,
@@ -140,11 +140,11 @@ var n = 2048;
 ////
 0.01.wait;
 ({
-var data = [], window, view, plot0, graph, run=true, ssize=1000, indx=0, polytope=256, axis = 0,k=0;
+var data = [], window, view, plot0, graph, run=true, ssize=1000, indx=0, polytope=128, axis = 0,k=0;
 var g=(2pi - (2pi / ((1 + 5.sqrt) / 2))), s=(2pi - (2pi / ((1 + 2.sqrt)))), cv_temp=992, radia=1, cx,cy,cz;
 var theta, phi, az, el, x, y, z, space=0.5pi, mx, my, cth, cel, sth, sel, control, angle=0.5pi, t1,t2,t3,set,rset;
-var sx1, sy1, sz1, s1=750, naz1, nel1, sx2, sy2, sz2, s2=1, naz2, nel2, coordinates=[],s0=(ssize/3),set1 ,set2;
-var m1=k, n1=(k+1), m2=(k+2), n2=(k+3), m3=(k+3), n3=(k+4);
+var sx1, sy1, sz1, s1=750, naz1, nel1, sx2, sy2, sz2, s2=1, naz2, nel2, coordinates=[],s0=(ssize/12),set1 ,set2;
+var m1=k, n1=(k+1), m2=(k+2), n2=(k+3), m3=(k+3), n3=(k+4), sound_data;
 
 ////////////////////////
 Routine({loop{
@@ -164,8 +164,8 @@ polytope.do{
 ////////////////////////data return
 //theta = ~theta.[indx];
 //phi = ~phi.[indx];
-theta = ~ttheta.[indx.wrap(0,255)];
-phi = ~tphi.[indx.wrap(0,255)];
+theta = ~ttheta.[indx.wrap(0,127)];
+phi = ~tphi.[indx.wrap(0,127)];
 //////////////////////////////
 az = theta;
 el = phi;
@@ -210,8 +210,7 @@ sz2 = sz1 + (sin(nel2)*s2*set2);
 indx = indx + 1;
 /////////////////////////////////////////////////data clock set
 data=data++[[sx2,sy2,sz2]];
-//data=data++[[x,y,z]];
-~note_data=~note_data++[((sx2+sy2+sz2)/256).abs.round(1).asInteger];
+~note_data=~note_data++[[sx2,sy2,sz2]];
 };
 s1 = ~s1.next;
 s2 =	~s2.next;
@@ -220,9 +219,12 @@ s2 =	~s2.next;
 s1=(s1+0.999.rand2);
 s2=(s2+1.999.rand2);
 coordinates=coordinates++data;
-~scset=~note_data.[256.rand];
+~scset=(~note_data.[polytope.rand] / s0).abs.round(1).asInteger;
+~nx = (~note_data.[0] /1000);
+~ny = (~note_data.[1] /1000);
+~nz = (~note_data.[2] /1000);
 //view.refresh;
-(1/8).wait;
+(1/16).wait;
 }}).play(AppClock);
 
 ////////////////////////window and plotter..
@@ -242,7 +244,7 @@ axis = axis + (pi/128);
 plot0.rot(axis, axis, axis);
 view.refresh;
 }.defer;
-(1/4).wait;
+(1/16).wait;
  }
 }).play(AppClock);
 ////////////////////////
@@ -251,63 +253,53 @@ view.refresh;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////cynth func def////////////////
 (
 SynthDef(\auto_sdf, {
-arg  ton=1, gain=0.25, angle=0, decay=3, limit=2.sqrt, space=0.5pi, m=1, spread=2, n=1,k=1,
-		radia=1, fund=440, level=1,  shaper=0.01, expansion=2, pulse_spread=0.01, filter=1;
-var sigx=0, sigy=0, sigz=0, polytope=~polytope, cv_temp=16256, lf=55, pulse=0, return=0, current=0, amount=2;
-var  sig, ph, amp, theta, phi, revma, tone, currentph, wave, pulseph, panner, ath, aph, hit, key, tonc, toncc, note;
+arg  ton=1, gain=0.25, angle=0, decay=3, limit=2.sqrt, space=0.5pi, m=1, spread=2, n=1,
+		radia=1, fund=440, level=1,  shaper=0.01, expansion=2, pulse_spread=0.01, filter=1, xs=1, ys=1, zs=1;
+var sigx=0, sigy=0, sigz=0, polytope=~polytope, cv_temp=16256, lf=55, pulse=0, return=0, current=0, amount=16;
+var  sig, ph, amp, theta, phi, revma, tone, currentph, wave, pulseph, ath, aph, hit, key, tonc, toncc, note;
 var az, el, x, y, z, temper, klang, env, bound, control, freq, fundamental, pulsor_x, pulsor_y, mod;
-var  mixl, mixr, mx, my, mix, pulsor_z, tx, ty ,tz, propagation, set, bell;
-var out1 = NamedControl.kr(\out1, [0,1,2,3]);
+var  mixl, mixr, mx, my, mix, pulsor_z, tx, ty ,tz, set, bell;
+var out1 = NamedControl.kr(\out1, [0,1,2,3,4]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////control tuning////////////////
 fundamental=(fund);
 bound = ([1, 1, 1].normalizeSum.sqrt * expansion).[0];
-//tonc = exp(Complex(0,1)*Select.kr(ton,~ttheta));
-//toncc = exp(Complex(0,1)*Select.kr(ton,~tphi));
-//note = (12 * (tonc.real+tonc.imag+toncc.imag));
-//klang =  2.pow(note  / 12);
 klang =  2.pow(ton  / 12);
 freq = (fundamental * klang);
-//
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////modulator////////////////
-//n = LFSaw.ar(fund, mul:5).abs.round(1);
 mod = angle;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////tensor////////////////
 control = exp(Complex(0,1)*mod);
 mx = control.real;
 my = control.imag;
-//hit = ((3 * sin(mod)) + sin(3 * mod));
-//aph=Complex((mx+my),hit).theta;
-//ath=Complex(mx,my).theta;
+mx = cos(polytope * mod) * cos(polytope * (mod/2))
+my = sin(polytope * mod) * sin(polytope * (mod/2))
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////IGNITION////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////envelope////////////////
 //bell = Osc.ar(~wp.bufnum, (decay * 2 ).reciprocal, mul:1);
-env = (0 + EnvGen.ar(Env.perc(0.01, decay, level:(1 * level), curve:4.neg), levelScale:0.5, doneAction:2));
+env = (0 + EnvGen.ar(Env.perc((decay/128), decay, level:(1 * level), curve:4.neg), levelScale:0.5, doneAction:2));
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////iteration////////////////////
 polytope.do{
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////spherical///////////////////
 theta = ~theta.[return];
 phi = ~phi.[return];
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-az = (mx * theta).wrap2(pi).clip2(space);
-el = (my * phi).wrap2(0.5pi).clip2((space / 2));
+az = (mx*pi).clip2(space);
+el = (my*0.5pi).clip2((space/2));
 ////////////////////////////////////////////////////////////////////////////////////////////////
 set = (((Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 		((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 		(Complex(sin(el*n),sin(el*n)).rho));
 ////////////////////////////////////////////////////////////////////////////////////////////////
-x = ((cos(az) * cos(el))*set);
-y = ((sin(az) * cos(el))*set);
-z = (sin(el)*set);
+x = (xs*set);  y = (ys*set);  z = (zs*set);
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////temperament////////////////////
-tx = 2.pow((x * (cv_temp - radia)).round(1) / cv_temp);
-ty = 2.pow((y * (cv_temp - radia)).round(1) / cv_temp);
-tz = 2.pow((z * (cv_temp - radia)).round(1) / cv_temp);
+tx = 2.pow((xs * (cv_temp - radia)).round(1) / cv_temp);
+ty = 2.pow((ys * (cv_temp - radia)).round(1) / cv_temp);
+tz = 2.pow((zs * (cv_temp - radia)).round(1) / cv_temp);
 ////////////////////////////////////////////////////////////
-temper = (tx * ty * tz);
+temper = (tx * ty * tz)/3.sqrt;
 tone = (freq * temper);
 amp = (klang.reciprocal / temper);
-propagation = (x+y+z)/2.sqrt;
 ////////////////////////////////////////////////////////////
 ph = (pi  * temper);
 currentph = ph;
@@ -325,29 +317,23 @@ pulse = (pulse + (Osc.ar(~w.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)))
 ///////////////////////////////////////////////////////////////signal
 wave = BPF.ar(pulse, tone, filter, filter.sqrt.reciprocal * shaper.sqrt.reciprocal);
 revma = (current.fold2(pulse_spread) + 1);
-sig = ((revma * gain) * wave);
+sig = ((revma * gain) * wave).fold2(limit);
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////ENGINE////////////////////
-//Out.ar(return, HPF.ar(LeakDC.ar(sig.fold2(bound) ,mul:env).fold2(limit),110, mul:propagation));
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////ambisonic bell	///////////////////////////////
-sigx = (sigx + LeakDC.ar((sig * x)));  /////////////////////x of sonic mass
-sigy = (sigy + LeakDC.ar((sig * y)));    ///////////////////y of soinc mass
+//sigx = (sigx + LeakDC.ar((sig * x)));  /////////////////////x of sonic mass
+//sigy = (sigy + LeakDC.ar((sig * y)));    ///////////////////y of soinc mass
 sigz = (sigz + LeakDC.ar((sig * z)));   //////////////////////z of soonic mass at energy emit
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////end of iter
 return = return +1;
 };
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////REVMA////////////////////
-panner=SinOsc.ar(k);
-//Out.ar(0, LeakDC.ar(sigx.fold2(bound), mul:env).fold2(limit));
-//Out.ar(1, LeakDCar(sigy.fold2(bound), mul:env).fold2(limit));
-//Out.ar(0, Pan2.ar(LeakDC.ar(sigz.fold2(bound), mul:env).fold2(limit), pos:(x).wrap2(1)));
-//Out.ar(1, Pan2.ar(LeakDC.ar(sigz.fold2(bound), mul:env).fold2(limit), pos:(y).wrap2(1)));
-wrappedOut.value(out1,
-PanAz.ar(7,LeakDC.ar(sigx.fold2(bound), mul:env).fold2(limit), pos:(panner+x).wrap2(1), width: spread));
-wrappedOut.value(out1,
-PanAz.ar(7,LeakDC.ar(sigy.fold2(bound), mul:env).fold2(limit), pos:(panner+y).wrap2(1), width: spread));
-wrappedOut.value(out1,
-PanAz.ar(7,LeakDC.ar(sigz.fold2(bound), mul:env).fold2(limit), pos:(panner+z).wrap2(1), width: spread));
-///////end of synth definition////////////////////////////////////
+//wrappedOut.value(out1,
+//PanAz.ar(5,LeakDC.ar(sigx.fold2(bound), mul:env), pos:(xs+x).wrap2(1), width: spread));
+//wrappedOut.value(out1,
+//PanAz.ar(5,LeakDC.ar(sigy.fold2(bound), mul:env), pos:(ys+y).wrap2(1), width: spread));
+wrappedOut.value(out1.scramble,
+PanAz.ar(5,LeakDC.ar(sigz.fold2(bound), mul:env), pos:(zs+z).wrap2(1), width: spread));
+///////end of synth definition////////////////////////////////////0
 }).add;
 );
 
@@ -391,10 +377,9 @@ PanAz.ar(7,LeakDC.ar(sigz.fold2(bound), mul:env).fold2(limit), pos:(panner+z).wr
 ~tempo = 1;    ///////////////low value is fast////////////////////tempo all
 ~dif_l =1;        ///////////////////////////////////////////////////////////////////tempo diviance left
 //~out1 = (0..4).rotate(4.rand);
-~out1 = [0,1,2,3].scramble;
-~out2 = [0,1,2,3].scramble;
+~out1 = [0,1,2,3,4].scramble;
+~out2 = [0,1,2,3,4].scramble;
 ~spread =2;
-~k=0.01;
 );
 //permutation1*2*3
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////event cycle patterns////////////////////
@@ -404,14 +389,14 @@ PanAz.ar(7,LeakDC.ar(sigz.fold2(bound), mul:env).fold2(limit), pos:(panner+z).wr
 ~eventR = Pdef(\auto_pdf1,
 Pbind(\instrument, \auto_sdf,
 		\dur, Pfunc{~rate_r},
-		\out1, Pn(Pshuf([0,1,2,3], 1), inf).clump(4).collect([_]),
+		\out1, Pn(Pshuf([0,1,2,3,4], 1), inf).clump(5).collect([_]),
 		\spread, Pfunc{~spread},
-		\k, Pfunc{~k},
+		\xs, Pfunc{~nx}, \ys, Pfunc{~ny}, \zs, Pfunc{~nz},
 		\fund, Pfunc{~fund},
 		\level, Pfunc{~level},
-        //\ton, Pseq([2, 7,10,10,12,12,10,10,12,12,10,10, 9, 9, 7, 7],inf),
+    //    \ton, Pseq([2, 7,10,10,12,12,10,10,12,12,10,10, 9, 9, 7, 7],inf),
 	   //\ton, Prand([0,1,2,3,4,5,6,7,8,9,10,11],inf),
-		\ton, Pfunc{~scset},
+		\ton, Pseq([],inf),
 		\tonaz, Pseq(~ttheta,inf),
 		\tonel, Pseq(~tphi,inf),
 		\angle, Pfunc{~spin_r},
@@ -432,14 +417,14 @@ Pbind(\instrument, \auto_sdf,
 ~eventL = Pdef(\auto_pdf2,
 Pbind(\instrument, \auto_sdf,
 		\dur, Pfunc{~rate_l},
-		\out1, Pn(Pshuf([0,1,2,3], 1), inf).clump(4).collect([_]),
+		\out1, Pn(Pshuf([0,1,2,3,4], 1), inf).clump(5).collect([_]),
 		\spread, Pfunc{~spread},
-		\k, Pfunc{~k},
+		\xs, Pfunc{~nx}, \ys, Pfunc{~ny}, \zs, Pfunc{~nz},
 		\fund,Pfunc{~fund},
 		\level, Pfunc{~level},
 	    //\ton, Prand([0,1,2,3,4,5,6,7,8,9,10,11],inf),
-		\ton, Pfunc{~scset},
-		//\ton, Pseq([5.neg, 2.neg, 2, 2.neg],inf),
+		//\ton, Pfunc{~scset},
+		\ton, Pseq([5.neg, 2.neg, 2, 2.neg],inf),
 		//\ton, Pseq([5.neg, Rest(1/4), 2.neg, Rest(1/4), 2, Rest(1/4), 5.neg, Rest(1/4), 2.neg, Rest(1/4), 2, Rest(1/4), 5.neg, Rest(1/4), 2.neg, 2],inf),
 		\angle, Pfunc{~spin_l},
 		\decay, Pfunc{~decay_l},
@@ -502,14 +487,14 @@ hz.postln;
 
 (MIDIdef.cc(\knob2, {|val, num, chan|
 var dur, state;
-dur = val.linlin(0, 127, (16256*0).neg, (16256*3));
+dur = val.linlin(0, 127, (16256*0).neg, (16256*4));
 state = 2.pow(dur/16256);
 state.postln;
 ~decay_r = state}, 2));
 
 (MIDIdef.cc(\knob3, {|val, num, chan|
 var dur, state;
-dur = val.linlin(0, 127, (16256*0).neg, (16256*3));
+dur = val.linlin(0, 127, (16256*0).neg, (16256*4));
 state = 2.pow(dur/16256);
 state.postln;
 ~decay_l = state}, 3));
@@ -594,9 +579,9 @@ theta.postln;
 
 (MIDIdef.cc(\knob15, {|val, num, chan|
 var div;
-div = val.linlin(0, 127, 0.0001, 0.1);
+div = val.linlin(0, 127, 0.001, 10);
 div.postln;
-~k = div}, 15));
+~ofset = div}, 15));
 
 
 (MIDIdef.cc(\knob16, {|val, num, chan|
@@ -633,7 +618,7 @@ Tdef(\s1).play);
 ~stream_e.stop;
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////recorder////////////////////
 //record duration of buffer file
-s.record(numChannels:9,duration:(60*2)+1);
+//s.record(numChannels:4,duration:(60*2)+1);
 
 
 

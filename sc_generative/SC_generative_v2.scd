@@ -44,9 +44,10 @@ var n = 1024;
 ~idx = Array.fill(n, { |i| ((i / (n - 1)).linexp(0, 1, 50, 1) - 1).round.asInteger});
 ~idx1 = Array.fill(n, { |i| ((i / (n - 1)).linexp(0, 1, 500, 1) - 1).round.asInteger});
 }.defer;
+	1.wait;
 (~idx=~idx++~idx.reverse; ~idx1=~idx1++~idx1.reverse;
 ~s1=Pseq(~idx,inf).asStream; ~s2=Pseq(~idx1,inf).asStream));
-)
+);
 ({
 var data = [], window, view, plot0, graph, run=true, ssize=1000, indx=0, polytope=128, axis = 0,k=0;
 var g=(2pi - (2pi / ((1 + 5.sqrt) / 2))), s=(2pi - (2pi / ((1 + 2.sqrt)))), cv_temp=992, radia=1, cx,cy,cz;
@@ -112,14 +113,13 @@ axis = axis + (pi/128);plot0.rot(axis, axis, axis);view.refresh;(1/16).wait;}
 
 0.1.wait;
 ////////////////synth
-(
+ (Routine({loop{(
 SynthDef(\auto_sdf, {
 arg  ton=1, gain=0.25, angle=0, decay=3, mix=1, m=1, spread=2, scaler=1,
 		radia=1, fund=440, level=1, shaper=0.01,
 		expansion=2, pulse_spread=0.01, filter=1;
 
-var sigx=0, sigy=0, sigz=0, polytope=3;
-var pulse=0, return=0, amount=2, cv_temp=16256;
+var sigx=0, sigy=0, sigz=0, polytope=3, pulse=0, amount=2, cv_temp=16256;
 var sig, ph, amp, revma, tone, wave, pulseph;
 var x, y, z, temper, klang, env, bound, control, coordinate;
 var freq, fundamental, pulsor_x, pulsor_y, n, mx, my, tx, ty ,tz, set;
@@ -131,7 +131,6 @@ fundamental=(fund); bound = ([1, 1, 1].normalizeSum.sqrt * expansion).[0];
 klang =  (2.pow(ton  / 12) * scaler); freq = (fundamental * klang); n= (m+1);
 control = exp(Complex(0,1)*angle); mx = control.real; my = control.imag;
 env = (0 + EnvGen.ar(Env.perc((decay/128), decay, level:(1 * level), curve:4.neg), levelScale:2, doneAction:2));
-
 polytope.do{
 coordinate=~note_data.[128.rand];
 theta = ~theta.[128.rand];
@@ -140,9 +139,8 @@ az = (mx*theta);el = (my*phi);
 set = (((Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 (Complex(sin(el*n),sin(el*n)).rho));
-x = (coordinate.[0]);
-y = (coordinate.[1]);
-z = (coordinate.[2]);
+x = (coordinate.[0]);  y = (coordinate.[1]);  z = (coordinate.[2]);
+
 tx = 2.pow((x * (cv_temp - radia)).round(1) / cv_temp);
 ty = 2.pow((y * (cv_temp - radia)).round(1) / cv_temp);
 tz = 2.pow((z * (cv_temp - radia)).round(1) / cv_temp);
@@ -155,23 +153,20 @@ pulseph = (pulseph + (pi / polytope));
 amount.do{
 pulseph=(pulseph + (pi / amount)).wrap2(pi);  pulse=(pulse+(Osc.ar(~w.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)))};
 wave = BPF.ar(pulse, tone, filter, filter.sqrt.reciprocal * shaper.sqrt.reciprocal);
-
-revma = (pulse.fold2(pulse_spread) + (1 + amp));
+//revma = (pulse.fold2(pulse_spread) + (1 + amp));
+revma=1;
 sig = ((revma * gain) * wave);
-sigx = (sigx + (sig * (x * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho))));
-sigy = (sigy + (sig * (y * (Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho))));
-sigz = (sigz + (sig * (z * (Complex(sin(el*n),sin(el*n)).rho))));
-//return = return +1;
+sigx = (sigx + (sig * (x * set))); sigy = (sigy + (sig * (y * set))); sigz = (sigz + (sig * (z * set)));
 };
 
 wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, tx.wrap(0,1)), mul:env), pos:(x).wrap2(1), width: spread));
 wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, ty.wrap(0,1)), mul:env), pos:(y).wrap2(1), width: spread));
 wrappedOut.value(out3,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, tz.wrap(0,1)), mul:env), pos:(z).wrap2(1), width: spread));
-}).add;
-);
+				}).add;'dfn'.postln;
+);(1/4).wait;
+}}).play);
 
  0.1.wait;
-(0..3).rotate(4.rand)
 (
 ~spread =2;
 ~stream=(44100/512);////for wave set 1024

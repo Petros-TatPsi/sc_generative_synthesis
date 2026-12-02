@@ -128,7 +128,7 @@ var sig, ph, amp, theta, phi, revma, tone, wave, pulseph;
 var x, y, z, temper, klang, env, bound, control, coordinate;
 var freq, fundamental, pulsor_x, pulsor_y, n, mx, my, tx, ty ,tz, set;
 var az, el, theta, phi, spot;
-var out1 = NamedControl.kr(\out1, [0,1,2]);
+var out1 = NamedControl.kr(\out1, [0,1,2]); out2 = NamedControl.kr(\out1, [3,4,5]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 fundamental=(fund); bound = ([1, 1, 1].normalizeSum.sqrt * expansion).[0];
@@ -175,8 +175,8 @@ sigz = (sigz + (sig * (z * (Complex(sin(el*n),sin(el*n)).rho))));
 return = return +1;
 };
 
-wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, 1), mul:env), pos:(x).wrap2(1), width: spread));
-wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, 1), mul:env), pos:(y).wrap2(1), width: spread));
+wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, 1), mul:env), pos:(x).wrap2(1), width: spread));
+wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, 1), mul:env), pos:(y).wrap2(1), width: spread));
 wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, 1), mul:env), pos:(z).wrap2(1), width: spread));
 }).add;
 );
@@ -224,7 +224,8 @@ wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, 1
 ~eventR = Pdef(\auto_pdf1,
 Pbind(\instrument, \auto_sdf,
 		\dur, Pfunc{~rate_r},
-		\out1, Pn(Pshuf([0,1,2], 1), inf).clump(4).collect([_]),
+		\out1, Pn(Pshuf([0,1,2], 1), inf).clump(3).collect([_]),
+		\out2, Pn(Pshuf([4,5,6], 1), inf).clump(3).collect([_]),
 		\spread, Pfunc{~spread},
 		\fund, Pfunc{~fund},
 		\level, Pfunc{~level},
@@ -248,7 +249,8 @@ Pbind(\instrument, \auto_sdf,
 ~eventL = Pdef(\auto_pdf2,
 Pbind(\instrument, \auto_sdf,
 		\dur, Pfunc{~rate_l},
-		\out1, Pn(Pshuf([0,1,2], 1), inf).clump(4).collect([_]),
+		\out1, Pn(Pshuf([0,1,2], 1), inf).clump(3).collect([_]),
+		\out2, Pn(Pshuf([4,5,6], 1), inf).clump(3).collect([_]),
 		\spread, Pfunc{~spread},
 		\fund,Pfunc{~fund},
 		\level, Pfunc{~level},

@@ -15,112 +15,40 @@ s.meter;
 (
 Tdef(\s1, {
 (~n=1.neg;
-~array=28.collect{var set;~n=~n+1; set=2.pow(~n/56);
-((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))};
-~bufferSize = 2048*4; ~signalSize = 1024*4);
-(~nr=1.neg;~arrayr=496.collect{var set;~nr=~nr+1; set=2.pow(~nr/992);
-((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))};
+~array=56.collect{var set;~n=~n+1; set=2.pow(~n/56);
+//((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))
+};
 ~bufferSizer = 2048*8; ~signalSizer = 1024*8);
 Buffer.freeAll;
 ( ~wp= Buffer.alloc(s,~bufferSize);
 {var signal, wt, ph=[0.5pi];  signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;
 ~wp.loadCollection(wt);
 ////////// signal.plot;
-}.value;);0.01.wait;
-( ~w= Buffer.alloc(s,~bufferSizer);
-{var signal, wt, ph=[0pi];  signal=Signal.sineFill(~signalSizer,~arrayr,ph);  wt = signal.asWavetable;
-~w.loadCollection(wt);
-// signal.plot;
-}.value;);0.01.wait;
+}.value;);
+0.01.wait;
 
 ///////////////capacitance
-(
 (~gold = (2pi - (2pi / ((1 + 5.sqrt) / 2))); ~silver = (2pi - (2pi / ((1 + 2.sqrt)))));
-~count=256; thisThread.randSeed = 1923;
-~a=~count.collect{var n=0; n=(n+~silver).wrap(pi.neg,pi)}; ~b=~count.collect{var n=0; n=(n+~gold).wrap(0.5pi.neg,0.5pi)};
+~count=16; thisThread.randSeed = 1923; ~nth=0; ~nph=0;
+~a=~count.collect{~nth=(~nth+(pi/~count)).wrap(0,0.5pi)}; ~b=~count.collect{~nph=(~nph+(0.5pi/~count)).wrap(0,0.5pi)};
 ~theta=~count.collect{|i| ~a.[i]}; ~phi=~count.collect{|i| ~b.[i]};
-({
-var n = 1024;
-~idx = Array.fill(n, { |i| ((i / (n - 1)).linexp(0, 1, 50, 1) - 1).round.asInteger});
-~idx1 = Array.fill(n, { |i| ((i / (n - 1)).linexp(0, 1, 500, 1) - 1).round.asInteger});
-}.defer;
-	1.wait;
-(~idx=~idx++~idx.reverse; ~idx1=~idx1++~idx1.reverse;
-~s1=Pseq(~idx,inf).asStream; ~s2=Pseq(~idx1,inf).asStream));
-);
-({
-var data = [], window, view, plot0, graph, run=true, ssize=1000, indx=0, polytope=128, axis = 0,k=0;
-var g=(2pi - (2pi / ((1 + 5.sqrt) / 2))), s=(2pi - (2pi / ((1 + 2.sqrt)))), cv_temp=992, radia=1, cx,cy,cz;
-var theta, phi, az, el, x, y, z, space=0.5pi, mx, my, cth, cel, sth, sel, control, angle=0.5pi, t1,t2,t3,set,rset;
-var sx1, sy1, sz1, s1, naz1, nel1, sx2, sy2, sz2, s2, naz2, nel2, coordinates=[],s0=(ssize/2),set1 ,set2;
-var m1=k, n1=(k+1), m2=(k+2), n2=(k+3), m3=(k+3), n3=(k+4), sound_data;
-Routine({loop{
-k=0;m1=k;n1=(k+0);m2=(k+1);n2=(k+1);m3=(k+2);n3=(k+2);
-s1 = ~s1.next;s2 =	~s2.next;
-s1=(s1+0.999.rand2);s2=(s2+1.999.rand2);
-indx=0;data=[];coordinates=[];~note_data=[];
-polytope.do{
-theta = ~theta.[indx.wrap(0,0)];
-phi = ~phi.[indx.wrap(0,0)];
-az = theta; el = phi;
-//////////////////////////////////////////////////
-//cth = ((m * cos(az)) + cos(m * az));cel = ((n * cos(el)) + cos(n * el));
-//sth = ((m * sin(az)) + sin(m * az));sel = ((n * sin(el)) + sin(n * el));
-set = (((Complex(cos(az*m1),cos(az*m1)).rho * Complex(cos(el*n1),cos(el*n1)).rho)) +
-		((Complex(sin(az*m1),cos(az*m1)).rho * Complex(cos(el*n1),cos(el*n1)).rho)) +
-		(Complex(sin(el*n1),sin(el*n1)).rho))/2.sqrt;
-x = ((cos(az)*cos(el)) * 1) * s0;
-y = ((sin(az)*cos(el)) * 1) * s0;
-z = (sin(el)*set) * 1;
-//////////////////////////////////////////sat
-naz1= (az + pi.rand2);
-nel1= (el + 0.5pi.rand2);
-set1 = (((Complex(cos(naz1*m2),cos(naz1*m2)).rho * Complex(cos(nel1*n2),cos(nel1*n2)).rho)) +
-((Complex(sin(naz1*m2),cos(naz1*m2)).rho * Complex(cos(nel1*n2),cos(nel1*n2)).rho)) +
-(Complex(sin(nel1*n2),sin(nel1*n2)).rho))/2.sqrt;
-sx1 = x + (cos(naz1)*cos(nel1)*s1*set1);
-sy1 = y + (sin(naz1)*cos(nel1)*s1*set1);
-sz1 = z + (sin(nel1)*s1*set1);
-naz2= (naz1 + pi.rand2);
-nel2= (nel1 + 0.5pi.rand2);
-set2 = (((Complex(cos(naz2*m3),cos(naz2*m3)).rho * Complex(cos(nel2*n3),cos(nel2*n3)).rho)) +
-((Complex(sin(naz2*m3),cos(naz2*m3)).rho * Complex(cos(nel2*n3),cos(nel2*n3)).rho)) +
-(Complex(sin(nel2*n3),sin(nel2*n3)).rho))/2.sqrt;
-sx2 = sx1 + (cos(naz2)*cos(nel2)*s2*set2);
-sy2 = sy1 + (sin(naz2)*cos(nel2)*s2*set2);
-sz2 = sz1 + (sin(nel2)*s2*set2);
-//sx2 = sx2.clip2(s0/2);
-//sy2 = sy2.clip2(s0/2);
-//sz2 = sz2.clip2(s0/2);
-indx = indx + 1;
-data=data++[[sx2,sy2,sz2]];
-~note_data=~note_data++([[sx2,sy2,sz2]] / 1000);
-};
-coordinates=coordinates++data;
-//~scset=(~note_data.[polytope.rand]).abs.round(1).asInteger;
-(1/16).wait;
-}}).play(AppClock);
-/*window = Window.new("plotnest1", Rect(40, 40, ssize, ssize)).front;
-view = UserView.new(window, Rect(0, 0, ssize, ssize)).background_(Color.black);
-plot0 = ScatterView3d(view, Rect(0, 0, ssize, ssize), coordinates, [ssize.neg, ssize].asSpec);
-plot0.drawMethod = \fillRect;plot0.symbolColor = Color.white;
-plot0.symbolSize = 2;plot0.background = Color.black;
-Routine({loop{
-plot0.data=coordinates;
-axis = axis + (pi/128);plot0.rot(axis, axis, axis);view.refresh;(1/16).wait;}
-}).play(AppClock)*/
-}.defer);
+
+/*(~dvtn = 0.001pi.rand2;
+~theta=[45.degrad+~dvtn.rand2, 45.neg.degrad+~dvtn.rand2,
+			135.degrad+~dvtn.rand2, 135.neg.degrad+~dvtn.rand2];
+~phi=[35.26439.degrad+~dvtn.rand2, 35.26439.neg.degrad+~dvtn.rand2,
+		35.26439.neg.degrad+~dvtn.rand2, 35.26439.degrad+~dvtn.rand2])*/
 
 0.1.wait;
 ////////////////synth
- (Routine({loop{(
+(
 SynthDef(\auto_sdf, {
 arg  ton=1, gain=0.25, angle=0, decay=3, mix=1, m=1, spread=2, scaler=1,
 		radia=1, fund=440, level=1, shaper=0.01,
 		expansion=2, pulse_spread=0.01, filter=1;
 
-var sigx=0, sigy=0, sigz=0, polytope=3, pulse=0, amount=2, cv_temp=16256;
-var sig, ph, amp, revma, tone, wave, pulseph;
+var sigx=0, sigy=0, sigz=0, polytope=16, pulse=0, amount=2, cv_temp=16256;
+var sig, ph, amp, revma, tone, wave, pulseph, return=0;
 var x, y, z, temper, klang, env, bound, control, coordinate;
 var freq, fundamental, pulsor_x, pulsor_y, n, mx, my, tx, ty ,tz, set;
 var az, el, theta, phi, spot;
@@ -130,16 +58,21 @@ var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |p
 fundamental=(fund); bound = ([1, 1, 1].normalizeSum.sqrt * expansion).[0];
 klang =  (2.pow(ton  / 12) * scaler); freq = (fundamental * klang); n= (m+1);
 control = exp(Complex(0,1)*angle); mx = control.real; my = control.imag;
-env = (0 + EnvGen.ar(Env.perc((decay/128), decay, level:(1 * level), curve:4.neg), levelScale:2, doneAction:2));
+env = (0 + EnvGen.ar(Env.perc((decay/128), decay, level:(1 * level), curve:4.neg), levelScale:1/polytope, doneAction:2));
+
 polytope.do{
-coordinate=~note_data.[128.rand];
-theta = ~theta.[128.rand];
-phi = ~phi.[128.rand];
-az = (mx*theta);el = (my*phi);
+
+theta = ~theta.[return];
+phi = ~phi.[return];
+return=return+1;
+az = (mx*theta).wrap2(0.5pi);
+el = (my*phi).wrap2(0.5pi);
 set = (((Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 (Complex(sin(el*n),sin(el*n)).rho));
-x = (coordinate.[0]);  y = (coordinate.[1]);  z = (coordinate.[2]);
+x = ((cos(az) * cos(el)) * 1);
+y = ((sin(az) * cos(el)) * 1);
+z = ((sin(el)) * 1);
 
 tx = 2.pow((x * (cv_temp - radia)).round(1) / cv_temp);
 ty = 2.pow((y * (cv_temp - radia)).round(1) / cv_temp);
@@ -151,10 +84,9 @@ ph = (pi  * temper);
 pulseph = ph;
 pulseph = (pulseph + (pi / polytope));
 amount.do{
-pulseph=(pulseph + (pi / amount)).wrap2(pi);  pulse=(pulse+(Osc.ar(~w.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)))};
+pulseph=(pulseph + (pi / amount)).wrap2(pi);  pulse=(pulse+(Osc.ar(~wp.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)))};
 wave = BPF.ar(pulse, tone, filter, filter.sqrt.reciprocal * shaper.sqrt.reciprocal);
-//revma = (pulse.fold2(pulse_spread) + (1 + amp));
-revma=1;
+revma = (Saw.ar(230).fold2(pulse_spread) + (1 + amp));
 sig = ((revma * gain) * wave);
 sigx = (sigx + (sig * (x * set))); sigy = (sigy + (sig * (y * set))); sigz = (sigz + (sig * (z * set)));
 };
@@ -162,10 +94,8 @@ sigx = (sigx + (sig * (x * set))); sigy = (sigy + (sig * (y * set))); sigz = (si
 wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, tx.wrap(0,1)), mul:env), pos:(x).wrap2(1), width: spread));
 wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, ty.wrap(0,1)), mul:env), pos:(y).wrap2(1), width: spread));
 wrappedOut.value(out3,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, tz.wrap(0,1)), mul:env), pos:(z).wrap2(1), width: spread));
-				}).add;'dfn'.postln;
-);(1/4).wait;
-}}).play);
-
+				}).add;
+);
  0.1.wait;
 (
 ~spread =2;
@@ -215,7 +145,6 @@ Pbind(\instrument, \auto_sdf,
 		\fund, Pfunc{~fund},
 		\level, Pfunc{~level},
 		\scaler,1,
-		\coordinate, Pfunc{~note_data},
 		\mix, Pfunc{~mix},
         \ton, Pseq([2, 7,10,10,12,12,10,10,12,12,10,10, 9, 9, 7, 7],inf),
 		\angle, Pfunc{~spin_r},
@@ -242,7 +171,6 @@ Pbind(\instrument, \auto_sdf,
 		\fund,Pfunc{~fund},
 		\level, Pfunc{~level},
 		\scaler,(1/2),
-		\coordinate, Pfunc{~note_data},
 		\mix, Pfunc{~mix},
 		\ton, Pseq([5.neg, 2.neg, 2, 2.neg],inf),
 		\angle, Pfunc{~spin_l},

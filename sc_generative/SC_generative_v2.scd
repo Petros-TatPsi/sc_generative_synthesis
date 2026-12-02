@@ -36,7 +36,7 @@ Buffer.freeAll;
 ///////////////capacitance
 (
 (~gold = (2pi - (2pi / ((1 + 5.sqrt) / 2))); ~silver = (2pi - (2pi / ((1 + 2.sqrt)))));
-~count=512; thisThread.randSeed = 1923;
+~count=256; thisThread.randSeed = 1923;
 ~a=~count.collect{var n=0; n=(n+~silver).wrap(pi.neg,pi)}; ~b=~count.collect{var n=0; n=(n+~gold).wrap(0.5pi.neg,0.5pi)};
 ~theta=~count.collect{|i| ~a.[i]}; ~phi=~count.collect{|i| ~b.[i]};
 ({
@@ -53,7 +53,6 @@ var g=(2pi - (2pi / ((1 + 5.sqrt) / 2))), s=(2pi - (2pi / ((1 + 2.sqrt)))), cv_t
 var theta, phi, az, el, x, y, z, space=0.5pi, mx, my, cth, cel, sth, sel, control, angle=0.5pi, t1,t2,t3,set,rset;
 var sx1, sy1, sz1, s1, naz1, nel1, sx2, sy2, sz2, s2, naz2, nel2, coordinates=[],s0=(ssize/2),set1 ,set2;
 var m1=k, n1=(k+1), m2=(k+2), n2=(k+3), m3=(k+3), n3=(k+4), sound_data;
-
 Routine({loop{
 k=0;m1=k;n1=(k+0);m2=(k+1);n2=(k+1);m3=(k+2);n3=(k+2);
 s1 = ~s1.next;s2 =	~s2.next;
@@ -92,13 +91,12 @@ sz2 = sz1 + (sin(nel2)*s2*set2);
 //sx2 = sx2.clip2(s0/2);
 //sy2 = sy2.clip2(s0/2);
 //sz2 = sz2.clip2(s0/2);
-
 indx = indx + 1;
 data=data++[[sx2,sy2,sz2]];
 ~note_data=~note_data++([[sx2,sy2,sz2]] / 1000);
 };
 coordinates=coordinates++data;
-~scset=(~note_data.[polytope.rand]).abs.round(1).asInteger;
+//~scset=(~note_data.[polytope.rand]).abs.round(1).asInteger;
 (1/16).wait;
 }}).play(AppClock);
 /*window = Window.new("plotnest1", Rect(40, 40, ssize, ssize)).front;
@@ -113,17 +111,15 @@ axis = axis + (pi/128);plot0.rot(axis, axis, axis);view.refresh;(1/16).wait;}
 }.defer);
 
 0.1.wait;
-
 ////////////////synth
 (
 SynthDef(\auto_sdf, {
-
 arg  ton=1, gain=0.25, angle=0, decay=3, mix=1, m=1, spread=2, scaler=1,
-		radia=1, fund=440, level=1,  shaper=0.01,
+		radia=1, fund=440, level=1, shaper=0.01,
 		expansion=2, pulse_spread=0.01, filter=1;
 
 var sigx=0, sigy=0, sigz=0, polytope=3;
-var pulse=0, return=0, amount=12, cv_temp=16256;
+var pulse=0, return=0, amount=2, cv_temp=16256;
 var sig, ph, amp, revma, tone, wave, pulseph;
 var x, y, z, temper, klang, env, bound, control, coordinate;
 var freq, fundamental, pulsor_x, pulsor_y, n, mx, my, tx, ty ,tz, set;
@@ -134,21 +130,19 @@ var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |p
 fundamental=(fund); bound = ([1, 1, 1].normalizeSum.sqrt * expansion).[0];
 klang =  (2.pow(ton  / 12) * scaler); freq = (fundamental * klang); n= (m+1);
 control = exp(Complex(0,1)*angle); mx = control.real; my = control.imag;
-env = (0 + EnvGen.ar(Env.perc((decay/128), decay, level:(1 * level), curve:4.neg), levelScale:polytope.reciprocal, doneAction:2));
-polytope.do{
+env = (0 + EnvGen.ar(Env.perc((decay/128), decay, level:(1 * level), curve:4.neg), levelScale:2, doneAction:2));
 
-spot=512.rand;
-theta = ~theta.[spot];
-phi = ~phi.[spot];
+polytope.do{
+coordinate=~note_data.[128.rand];
+theta = ~theta.[128.rand];
+phi = ~phi.[128.rand];
 az = (mx*theta);el = (my*phi);
 set = (((Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 (Complex(sin(el*n),sin(el*n)).rho));
-
-coordinate=~note_data.[0];
-x = (coordinate.[0] * set);
-y = (coordinate.[1] * set);
-z = (coordinate.[2] * set);
+x = (coordinate.[0]);
+y = (coordinate.[1]);
+z = (coordinate.[2]);
 tx = 2.pow((x * (cv_temp - radia)).round(1) / cv_temp);
 ty = 2.pow((y * (cv_temp - radia)).round(1) / cv_temp);
 tz = 2.pow((z * (cv_temp - radia)).round(1) / cv_temp);
@@ -177,7 +171,7 @@ wrappedOut.value(out3,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, t
 );
 
  0.1.wait;
-
+(0..3).rotate(4.rand)
 (
 ~spread =2;
 ~stream=(44100/512);////for wave set 1024
@@ -226,6 +220,7 @@ Pbind(\instrument, \auto_sdf,
 		\fund, Pfunc{~fund},
 		\level, Pfunc{~level},
 		\scaler,1,
+		\coordinate, Pfunc{~note_data},
 		\mix, Pfunc{~mix},
         \ton, Pseq([2, 7,10,10,12,12,10,10,12,12,10,10, 9, 9, 7, 7],inf),
 		\angle, Pfunc{~spin_r},
@@ -252,6 +247,7 @@ Pbind(\instrument, \auto_sdf,
 		\fund,Pfunc{~fund},
 		\level, Pfunc{~level},
 		\scaler,(1/2),
+		\coordinate, Pfunc{~note_data},
 		\mix, Pfunc{~mix},
 		\ton, Pseq([5.neg, 2.neg, 2, 2.neg],inf),
 		\angle, Pfunc{~spin_l},
@@ -360,7 +356,7 @@ verb.postln;
 
 (MIDIdef.cc(\knob10, {|val, num, chan|
 var drive,state;
-drive = val.linlin(0, 127, (16256*3).neg, (16256*1));
+drive = val.linlin(0, 127, (16256*3).neg, (16256*2));
 state = 	2.pow(drive/16256);
 state.postln;
 ~expansion = state}, 10));

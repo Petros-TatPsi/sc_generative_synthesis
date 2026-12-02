@@ -3,7 +3,7 @@
 s.options.memSize=8192*16; s.options.numWireBufs = 64*4; s.options.maxNodes = 1024*2;
 s.options.numOutputBusChannels=6; s.options.sampleRate = 44100;
 //ServerOptions.inDevices;s.options.device= ("ASIO : ASIO4ALL t2");s.options.numInputBusChannels=2;
-//s.recChannels=2;s.recHeaderFormat="aiff"s.recSampleFormat="intemper6"
+//s.recChannels=2;s.recHeaderFormat="aiff"s.rec;SampleFormat="intemper6"
 );
 
 (
@@ -158,26 +158,21 @@ amp = (klang.reciprocal * temper.reciprocal);
 ph = (pi  * temper);
 pulseph = ph;
 pulseph = (pulseph + (pi / polytope));
-
 amount.do{
-pulseph = (pulseph + (pi / amount)).wrap2(pi);  pulse=(pulse+(Osc.ar(~w.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)));
-};
-
+pulseph=(pulseph + (pi / amount)).wrap2(pi);  pulse=(pulse+(Osc.ar(~w.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)))};
 wave = BPF.ar(pulse, tone, filter, filter.sqrt.reciprocal * shaper.sqrt.reciprocal);
 
 revma = (pulse.fold2(pulse_spread) + (1 + amp));
 sig = ((revma * gain) * wave);
-
 sigx = (sigx + (sig * (x * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho))));
 sigy = (sigy + (sig * (y * (Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho))));
 sigz = (sigz + (sig * (z * (Complex(sin(el*n),sin(el*n)).rho))));
-
 return = return +1;
 };
 
-wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, 1), mul:env), pos:(x).wrap2(1), width: spread));
-wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, 1), mul:env), pos:(y).wrap2(1), width: spread));
-wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, 1), mul:env), pos:(z).wrap2(1), width: spread));
+wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, tx.wrap(0,1)), mul:env), pos:(x).wrap2(1), width: spread));
+wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, ty.wrap(0,1)), mul:env), pos:(y).wrap2(1), width: spread));
+wrappedOut.value(out3,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, tz.wrap(0,1)), mul:env), pos:(z).wrap2(1), width: spread));
 }).add;
 );
 

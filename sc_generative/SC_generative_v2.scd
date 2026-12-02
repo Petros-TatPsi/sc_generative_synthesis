@@ -1,7 +1,7 @@
 
 (
 s.options.memSize=8192*16; s.options.numWireBufs = 64*4; s.options.maxNodes = 1024*2;
-s.options.numOutputBusChannels=6; s.options.sampleRate = 44100;
+s.options.numOutputBusChannels=3; s.options.sampleRate = 44100;
 //ServerOptions.inDevices;s.options.device= ("ASIO : ASIO4ALL t2");s.options.numInputBusChannels=2;
 //s.recChannels=2;s.recHeaderFormat="aiff"s.rec;SampleFormat="intemper6"
 );
@@ -101,7 +101,7 @@ coordinates=coordinates++data;
 ~scset=(~note_data.[polytope.rand]).abs.round(1).asInteger;
 (1/16).wait;
 }}).play(AppClock);
-window = Window.new("plotnest1", Rect(40, 40, ssize, ssize)).front;
+/*window = Window.new("plotnest1", Rect(40, 40, ssize, ssize)).front;
 view = UserView.new(window, Rect(0, 0, ssize, ssize)).background_(Color.black);
 plot0 = ScatterView3d(view, Rect(0, 0, ssize, ssize), coordinates, [ssize.neg, ssize].asSpec);
 plot0.drawMethod = \fillRect;plot0.symbolColor = Color.white;
@@ -109,7 +109,7 @@ plot0.symbolSize = 2;plot0.background = Color.black;
 Routine({loop{
 plot0.data=coordinates;
 axis = axis + (pi/128);plot0.rot(axis, axis, axis);view.refresh;(1/16).wait;}
-}).play(AppClock)
+}).play(AppClock)*/
 }.defer);
 
 0.1.wait;
@@ -124,11 +124,11 @@ arg  ton=1, gain=0.25, angle=0, decay=3, mix=1, m=1, spread=2, scaler=1,
 
 var sigx=0, sigy=0, sigz=0, polytope=3;
 var pulse=0, return=0, amount=12, cv_temp=16256;
-var sig, ph, amp, theta, phi, revma, tone, wave, pulseph;
+var sig, ph, amp, revma, tone, wave, pulseph;
 var x, y, z, temper, klang, env, bound, control, coordinate;
 var freq, fundamental, pulsor_x, pulsor_y, n, mx, my, tx, ty ,tz, set;
 var az, el, theta, phi, spot;
-var out1 = NamedControl.kr(\out1, [0,1,2]); out2 = NamedControl.kr(\out1, [0,1,5]);
+var out1 = NamedControl.kr(\out1, [0,1,2]), out2 = NamedControl.kr(\out2, [0,1,2]), out3 = NamedControl.kr(\out3, [0,1,2]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 fundamental=(fund); bound = ([1, 1, 1].normalizeSum.sqrt * expansion).[0];
@@ -137,7 +137,7 @@ control = exp(Complex(0,1)*angle); mx = control.real; my = control.imag;
 env = (0 + EnvGen.ar(Env.perc((decay/128), decay, level:(1 * level), curve:4.neg), levelScale:polytope.reciprocal, doneAction:2));
 polytope.do{
 
-spot=~count.rand;
+spot=512.rand;
 theta = ~theta.[spot];
 phi = ~phi.[spot];
 az = (mx*theta);el = (my*phi);
@@ -145,7 +145,7 @@ set = (((Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
 (Complex(sin(el*n),sin(el*n)).rho));
 
-coordinate=~note_data.[spot];
+coordinate=~note_data.[0];
 x = (coordinate.[0] * set);
 y = (coordinate.[1] * set);
 z = (coordinate.[2] * set);
@@ -167,7 +167,7 @@ sig = ((revma * gain) * wave);
 sigx = (sigx + (sig * (x * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho))));
 sigy = (sigy + (sig * (y * (Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho))));
 sigz = (sigz + (sig * (z * (Complex(sin(el*n),sin(el*n)).rho))));
-return = return +1;
+//return = return +1;
 };
 
 wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, tx.wrap(0,1)), mul:env), pos:(x).wrap2(1), width: spread));
@@ -253,7 +253,7 @@ Pbind(\instrument, \auto_sdf,
 		\level, Pfunc{~level},
 		\scaler,(1/2),
 		\mix, Pfunc{~mix},
-		\ton, Pseq([5.neg, 2.neg, 2],inf),
+		\ton, Pseq([5.neg, 2.neg, 2, 2.neg],inf),
 		\angle, Pfunc{~spin_l},
 		\decay, Pfunc{~decay_l},
 		\gain, Pfunc{~gain_l},
@@ -351,12 +351,6 @@ var harm;
 harm = val.linlin(0, 127, 0, 32).round(1).asInteger;
 harm.postln;
 ~m=harm}, 7));
-
-(MIDIdef.cc(\knob8, {|val, num, chan|
-var spat;
-spat = val.linlin(0, 127, 0.001pi, 2pi);
-spat.postln;
-~space = spat}, 8));
 
 (MIDIdef.cc(\knob9, {|val, num, chan|
 var verb;

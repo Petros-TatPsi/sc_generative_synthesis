@@ -140,7 +140,7 @@ amp = (klang.reciprocal * temper.reciprocal);
 ph = (pi  * temper);
 pulseph = ph;
 pulseph = (pulseph + (pi / polytope));
-amount.do{
+amount.do{////tune amount to fundamental
 pulseph=(pulseph + (pi / amount)).wrap2(pi);  pulse=(pulse+(Osc.ar(~wp.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)))};
 wave = BPF.ar(pulse, tone, filter, filter.sqrt.reciprocal * shaper.sqrt.reciprocal);
 //revma = (pulse.fold2(pulse_spread) + (1 + amp));

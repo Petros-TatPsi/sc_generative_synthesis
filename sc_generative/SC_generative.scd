@@ -298,7 +298,7 @@ pulseph = ph;
 
 currentph = (currentph + (pi / polytope));
 pulseph = (pulseph + (pi / polytope));
-
+////tune amount to fundamental
 amount.do{
 pulseph = (pulseph + ~gold).wrap2(pi);
 pulse = (pulse + (Osc.ar(~w.bufnum,tone, phase:pulseph, mul:amp).fold2(shaper)));

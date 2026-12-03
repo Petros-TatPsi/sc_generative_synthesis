@@ -49,7 +49,7 @@ arg  ton=1, gain=0.25, angle=0, decay=3, mix=1, m=1, spread=2, scaler=1,
 
 var sigx=0, sigy=0, sigz=0, polytope=16, pulse=0, amount=2, cv_temp=16256;
 var sig, ph, amp, revma, tone, wave, pulseph, return=0;
-var x, y, z, temper, klang, env, bound, control, coordinate;
+var x, y, z, temper, klang, env, bound, control, coordinate, hx, hy,hz;
 var freq, fundamental, pulsor_x, pulsor_y, n, mx, my, tx, ty ,tz, set;
 var az, el, theta, phi, spot;
 var out1 = NamedControl.kr(\out1, [0,1,2]), out2 = NamedControl.kr(\out2, [0,1,2]), out3 = NamedControl.kr(\out3, [0,1,2]);
@@ -67,9 +67,10 @@ phi = ~phi.[return];
 return=return+1;
 az = (mx*theta).wrap2(0.5pi);
 el = (my*phi).wrap2(0.5pi);
-set = (((Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
-((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)) +
-(Complex(sin(el*n),sin(el*n)).rho));
+hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+hz=(Complex(sin(el*n),sin(el*n)).rho);
+set=(hx*hy*hz);
 x = ((cos(az) * cos(el)) * 1);
 y = ((sin(az) * cos(el)) * 1);
 z = ((sin(el)) * 1);
@@ -91,9 +92,9 @@ sig = ((revma * gain) * wave);
 sigx = (sigx + (sig * (x * set))); sigy = (sigy + (sig * (y * set))); sigz = (sigz + (sig * (z * set)));
 };
 
-wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, tx.wrap(0,1)), mul:env), pos:(x).wrap2(1), width: spread));
-wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, ty.wrap(0,1)), mul:env), pos:(y).wrap2(1), width: spread));
-wrappedOut.value(out3,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, tz.wrap(0,1)), mul:env), pos:(z).wrap2(1), width: spread));
+wrappedOut.value(out1,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigx.fold2(bound), mix, hx.wrap(0,1)), mul:env), pos:(x).wrap2(1), width: spread));
+wrappedOut.value(out2,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigy.fold2(bound), mix, hy.wrap(0,1)), mul:env), pos:(y).wrap2(1), width: spread));
+wrappedOut.value(out3,PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigz.fold2(bound), mix, hz.wrap(0,1)), mul:env), pos:(z).wrap2(1), width: spread));
 				}).add;
 );
  0.1.wait;
@@ -330,10 +331,10 @@ range.postln;
 ~spread = range}, 16));
 );
 
-(MIDIdef.noteOn(\pad0, {|vel, nn, chan, src, key|
-var ton, gate_r, gate_l, a1, a2 ,a3;
-ton = (nn - 0);
-}));
+			// (MIDIdef.noteOn(\pad0, {|vel, nn, chan, src, key|
+			// 	var ton, gate_r, gate_l, a1, a2 ,a3;
+			// 	ton = (nn - 0);
+			// }));
 
 /*(MIDIdef(\pad1, {|val, num, chan, sec|
 var ton;

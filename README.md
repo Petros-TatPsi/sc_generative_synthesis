@@ -1,4 +1,4 @@
-# sc_generative_synthesizer
+
 
 
 SC_GENERATIVE SYNTHESIS

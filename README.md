@@ -34,3 +34,12 @@ simple revised definition for 'geodedic octahedron' generative, spatial lamdoma 
 
 artech script includes both in current state
 
+
+
+SC_SAMPLING AND LOOPING
+
+scd file script files, with definition for buffer file looper and sampler among other sound file renders.
+
+control interface option midi cc
+
+includes also sclang script for nested points and such scatter plots of Cartesian data

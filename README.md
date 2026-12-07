@@ -1,6 +1,4 @@
 
-
-
 SC_GENERATIVE SYNTHESIS
 
 sc rain is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.

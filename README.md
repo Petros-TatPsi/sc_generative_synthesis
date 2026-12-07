@@ -1,3 +1,4 @@
+/////////////////////////////////////////////////////////
 
 SC_GENERATIVE SYNTHESIS
 
@@ -21,6 +22,7 @@ note sequence (index) array modulation (via polytope coordinate)
 or any other user dependent parameters.
 Current state of note sequence is random index of 12 vertice-polytope
 
+//////////////////////////////////////////////////////////////////////////////
 
 SC_PERCUSSION AND GEODESIC OCTAHEDRON
 
@@ -33,6 +35,7 @@ simple revised definition for 'geodedic octahedron' generative, spatial lamdoma 
 artech script includes both in current state
 
 
+/////////////////////////////////////////////////////////////////////////////////
 
 SC_SAMPLING AND LOOPING
 

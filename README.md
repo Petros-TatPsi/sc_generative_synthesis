@@ -19,3 +19,12 @@ note sequence (index) array modulation (via polytope coordinate)
 or any other user dependent parameters.
 Current state of note sequence is random index of 12 vertice-polytope
 
+
+#sc_percussion and geodesic octahedron
+
+simple definition for kick/hat, techno pulse percussion.
+
+simple revised definition for 'geodedic octahedron' generative, spatial lamdoma waveform
+
+artech script includes both in current state
+

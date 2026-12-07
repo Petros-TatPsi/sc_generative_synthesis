@@ -36,7 +36,7 @@ artech script includes both in current state
 
 SC_SAMPLING AND LOOPING
 
-scd file script files, with definition for buffer file looper and sampler among other sound file renders.
+verbkoder and calcplot scd script files, with definition for buffer file looper and sampler among other sound file renders.
 
 control interface option midi cc
 

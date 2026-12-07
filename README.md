@@ -1,4 +1,8 @@
 # sc_generative_synthesizer
+
+
+SC_GENERATIVE SYNTHESIS
+
 sc rain is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
 Script has following sections:
 
@@ -20,7 +24,9 @@ or any other user dependent parameters.
 Current state of note sequence is random index of 12 vertice-polytope
 
 
-#sc_percussion and geodesic octahedron
+SC_PERCUSIION AND GEODESIC OCTAHEDRON
+
+
 
 simple definition for kick/hat, techno pulse percussion.
 

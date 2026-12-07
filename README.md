@@ -24,7 +24,7 @@ or any other user dependent parameters.
 Current state of note sequence is random index of 12 vertice-polytope
 
 
-SC_PERCUSIION AND GEODESIC OCTAHEDRON
+SC_PERCUSSION AND GEODESIC OCTAHEDRON
 
 
 

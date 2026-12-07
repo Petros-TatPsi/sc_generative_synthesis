@@ -40,4 +40,4 @@ verbkoder and calcplot scd script files, with definition for buffer file looper 
 
 control interface option midi cc
 
-includes also sclang script for nested points and such scatter plots of Cartesian data
+calcplot includes animations for nested points and such scatter plots of Cartesian data

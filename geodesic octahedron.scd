@@ -1,12 +1,11 @@
 
-
 (
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////server////////////////
-s.options.memSize=8192*16;
-s.options.numWireBufs = 64*16;
+s.options.memSize=8192*32;
+s.options.numWireBufs = 64*32;
 s.options.maxNodes = 1024*16;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////interface////////////////
-s.options.numOutputBusChannels=8;
+s.options.numOutputBusChannels=4;
 //s.options.numInputBusChannels=2;
 s.options.sampleRate = 44100;
 //s.options.device= ("ASIO : ASIO4ALL t2");
@@ -15,9 +14,9 @@ s.options.sampleRate = 44100;
 //s.recChannels=2;
 //s.recHeaderFormat="aiff"
 //s.recSampleFormat="intemper6"
+s.boot;
 )
 
-s.boot
 s.scope;
 s.meter;
 s.freqscope;
@@ -38,14 +37,14 @@ signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loa
 
 (
 SynthDef(\wave, {
-arg m=1, n=1, mix=0.1, gain=5, fund=32, mod=0.1, pann_lfo=1, drive=0.01, limit=1, tempo=1,
-	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=5, line=0.1;
+arg m=1, n=1, mix=0.1, gain=5, fund=32, mod=0.1, pann_lfo=1, drive=0.01, limit=1, tempo=1, key=0,
+	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=5, line=0.1, fm_range=0;
 
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var ret=0, iter=3, spacetor=2, set, pos1, pos2, pos3, current;
+var ret=0, iter=6, speakers=5, set, pos1, pos2, pos3, current;
 var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0;
-var tx, ty, tz, hx, hy, hz, sig1, sig2, sig3, temper, env, freq;
+var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, tone,mag=2;
 ////8ch ring on x,y,z of octahedron, that is xy plane, xz plane and yz plane
 ////outx is xy plane, outy is xz plane, outz is yz plane
 //var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
@@ -53,103 +52,135 @@ var tx, ty, tz, hx, hy, hz, sig1, sig2, sig3, temper, env, freq;
 //var outz = NamedControl.kr(\outz, [2,14,9,15,6,16,12,17]);
 ///for eficiency geodesic rings are compresed to 8 channels of three instances
 ///for which routine rotates to plane phases
-///quad tetrahedron for further compression under same named control princible// on this include S configuration on 0123,
-////\outx, [0,1,2,3], \outy, [1,3,0,2], \outz, [1,3,0,2]
-var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
-var outy = NamedControl.kr(\outy, [4,5,6,7,0,1,2,3]);
-var outz = NamedControl.kr(\outz, [4,5,6,7,0,1,2,3]);
+///quad tetrahedron for further compression under same named control princible
+var outx = NamedControl.kr(\outx, [0,1,2,3]);
+var outy = NamedControl.kr(\outy, [1,3,0,2]);
+var outz = NamedControl.kr(\outz, [1,3,0,2]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(attack+decay).reciprocal)), gain, doneAction:0);
 //env=1;
-pann=LFSaw.ar(mod, mul: 0.5pi);
-control=exp(Complex(0,1)*pann);
-el = (control.imag*0.5pi);
-current=((BrownNoise.ar(mul:1).fold2(drive)+0.1)*overdrive);
 
-spacetor.do{
+pann=LFSaw.ar(mod, mul: 0.5pi);
+//control=exp(Complex(0,1)*pann);
+//el = (control.imag*0.5pi);
+el = pann;
+current=(Saw.ar(fund).fold2(drive)+overdrive);
+tone=2.pow(key/12);
+
+speakers.do{
+ret=az0;
 iter.do{
-//az = (az+si).wrap(((pi/spacetor)-0.25pi), ((pi/spacetor)+0.25pi));
-//el = (el+gl).wrap2(0.5pi);
-az = (az+((pi/spacetor)/iter)).wrap(az0, (az0+(pi/spacetor)));
-el = (el+gl).wrap2(0.35pi);
+//az = (az+(pi/iter)).wrap(az0, (az0+(pi/speakers)));
+az = (az+si).wrap(az0, (az0+(pi/speakers)));
+el = (el+gl).wrap2(0.5pi);
 
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
-//set=(hx*hy*hz);
+set=(hx*hy*hz);
 
-x = ((cos(az) * cos(el)));  y = ((sin(az) * cos(el)));  z = ((sin(el)));
+x = ((cos(az) * cos(el))*mag);  y = ((sin(az) * cos(el))*mag);  z = ((sin(el))*mag);
 
-tx = 2.pow((x * 992).round(1) / 992);
-ty = 2.pow((y * 992).round(1) / 992);
-tz = 2.pow((z * 992).round(1) / 992);
+tx = 2.pow((x * (992-fm_range)).round(1) / 992);
+ty = 2.pow((y * (992-fm_range)).round(1) / 992);
+tz = 2.pow((z * (992-fm_range)).round(1) / 992);
+rx = 2.pow((x * (992.neg+fm_range)).round(1) / 992);
+ry = 2.pow((y * (992.neg+fm_range)).round(1) / 992);
+rz = 2.pow((z * (992.neg+fm_range)).round(1) / 992);
+
 
 temper=(tx*ty*tz);
-amp=(temper.reciprocal * iter.reciprocal *current);
-ret=(ret+(2pi/iter)+(0.5pi/spacetor)).wrap(pi.neg,pi);
-freq=(fund*iter)	;
+amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal);
+ret=(ret+(pi/iter)).wrap(pi.neg,pi);
+freq=(fund*iter*tone)	;
 
-//sig1=(SinOsc.ar((freq*temper) , phase:(temper*pi), mul:amp));
-//sig2=(SinOsc.ar((freq*temper), phase:(temper*pi)+0.5pi, mul:amp));
-
-sig1=(Osc.ar(~w.bufnum, (freq*temper) , phase:(ret+(temper*pi).wrap(pi.neg,pi)), mul:amp*x).fold2(shape));
-sig2=(Osc.ar(~w.bufnum, (freq*temper), phase:(ret+(temper*pi)+0.5pi.wrap(pi.neg,pi)), mul:amp*y).fold2(shape));
-sig3=(Osc.ar(~w.bufnum, (freq*temper), phase:(ret+(temper*pi)+0.5pi.wrap(pi.neg,pi)), mul:amp*z).fold2(shape));
+sig1=(Osc.ar(~w.bufnum, (freq*temper) , phase:(ret+(x*pi)).wrap(pi.neg,pi), mul:amp*x.sign*temper.reciprocal).fold2(shape));
+sig2=(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:amp*y.sign*temper.reciprocal).fold2(shape));
+sig3=(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:amp*z.sign*temper.reciprocal).fold2(shape));
 
 sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 sig2=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 
-pos1=LFSaw.kr(pann_lfo*(x+0), iphase:1);
-pos2=LFSaw.kr(pann_lfo*(y+0), iphase:0.5);
-pos3=LFSaw.kr(pann_lfo*(z+0), iphase:0.5);
+pos1=LFSaw.kr((pann_lfo*hx), iphase:1);
+pos2=LFSaw.kr((pann_lfo*hy), iphase:0.5);
+pos3=LFSaw.kr((pann_lfo*hz), iphase:0.5);
 
-wrappedOut.value(outx, PanAz.ar(8,LeakDC.ar(
-FreeVerb.ar(sig1.fold2(limit), (mix*hx).fold(0,1), 1), mul:hx), pos:(pos1+x).wrap2(1), width:(pann_field), level:(line+env)));
+wrappedOut.value(outx, PanAz.ar(4,LeakDC.ar(
+FreeVerb.ar(current*sig1.fold2(limit), (mix*1), rx), mul:set), pos:(pos1+x).wrap2(1), width:(pann_field), level:(line+env)));
 
-wrappedOut.value(outy, PanAz.ar(8,LeakDC.ar(
-FreeVerb.ar(sig2.fold2(limit), (mix*hy).fold(0,1), 1), mul:hy), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
+wrappedOut.value(outy, PanAz.ar(4,LeakDC.ar(
+FreeVerb.ar(current*sig2.fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
 
-wrappedOut.value(outz, PanAz.ar(8,LeakDC.ar(
-FreeVerb.ar(sig2.fold2(limit), (mix*hz).fold(0,1), 1), mul:hz), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
+wrappedOut.value(outz, PanAz.ar(4,LeakDC.ar(
+FreeVerb.ar(current*sig2.fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
 };
-az=(az+(0.5pi/spacetor));
-az0=(az0+(0.5pi/spacetor));
+//az=(az+(pi/speakers)).wrap(pi.neg,pi);
+//az0=(az0+gl).wrap(pi.neg,pi);
+az=(az+gl).wrap(pi.neg,pi);
+az0=(az0+gl).wrap(pi.neg,pi);
 }
 }).add;
 );
 
+//////////////////in this schema drive is mul noise current wave widthand overdrive its relative amplitude to carrier
+(
 ~runs=Synth.new(\wave).register;
-//////////////////in thi schema drive is mul noise current wave widthand overdrive its relative amplitude to carrier
-(~runs.set(
-	\shape,0.01, \resonance,0.01, \drive,0.1, \overdrive,10,
-	\limit,0.5, \mix,0.01, \gain,4, \fund,128,
-	\mod,0.01, \pann_field, 3, \pann_lfo,0.01, \m,0, \n,3,
-	\attack,0.01, \decay,4, \tempo,16, \line,0.01,
-	\outx, [0,1,2,3,4,5,6,7],
-	\outy, [4,5,6,7,0,1,2,3],
-	\outz, [4,5,6,7,0,1,2,3]))
+(
+~runs.set(
+	\shape,0.1, \resonance,0.01, \drive,0.1, \overdrive,2,
+	\limit,0.33, \mix,0.1, \gain,0.2, \fund,256, \key, 0, \fm_range,0,
+	\mod,64.reciprocal, \pann_field, 3, \pann_lfo,64.reciprocal, \m,0, \n,1,
+	\attack,0.1, \decay,4, \tempo,4, \line,0.1,
+	\outx, [0,1,2,3],
+	\outy, [1,3,0,2],
+	\outz, [1,3,0,2]));
+);
+
 (
 ~pann = Routine({loop{
-~runs.set(\outx, (0..7).rotate(8.rand));
+~runs.set(\outx, (0..3).rotate(4.rand));
 (4.reciprocal).wait;
-~runs.set(\outy, (0..7).rotate(8.rand));
+~runs.set(\outy, (0..3).rotate(4.rand));
 (4.reciprocal).wait;
-~runs.set(\outz, (0..7).rotate(8.rand));
+~runs.set(\outz, (0..3).rotate(4.rand));
 (2.reciprocal).wait;
 }});
 );
+
 ~pann.play;
 ~pann.stop;
 ~pann.pause;
 ///////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////runsetrecord
 /////////////////////////////////////////////////////////////////////////////////////////////////////
-(~runs=Synth.new(\wave).register;  ~run=Synth.new(\tech).register;  s.record)
+(
+~runs=Synth.new(\wave).register;  ~run=Synth.new(\tech).register;
+s.record)
 
-
-
+/*((
+(
+~tone_index = Pseq([2, 7,10,10,12,12,10,10,12,12,10,10, 9, 9, 7, 7],inf).asStream;
+);
+~runs=Synth.new(\wave).register;
+~note = Routine({loop{
+~runs.set(\key, ~tone_index.next, \tempo, 8);
+(8.reciprocal*(0.01+2)).wait;
+}});
+);
+(
+~note.play;
+(
+~runs.set(
+	\shape,0.01, \resonance,0.01, \drive,0.01, \overdrive,2,
+	\limit,1, \mix,0.1, \gain,1, \fund,128, \key, 0, \fm_range,0,
+	\mod,128.reciprocal, \pann_field, 3, \pann_lfo,8.reciprocal, \m,2, \n,3,
+	\attack,0.01, \decay,2, \tempo,1, \line,0.01,
+	\outx, [0,1,2,3],
+	\outy, [1,3,0,2],
+	\outz, [1,3,0,2]));
+))*/
 
 
 

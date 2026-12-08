@@ -28,12 +28,14 @@ s.makeGui(w);
 ~bufferSize = 2048*8;
 ~signalSize = 1024*8);
 ( ~w= Buffer.alloc(s,~bufferSize);
-{var signal, wt, ph=[0pi];
+{var signal, wt, ph=[0.5pi];
 signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loadCollection(wt);
 //	signal.plot;
 }.value;
 )
 )
+
+
 
 (
 SynthDef(\wave, {
@@ -181,13 +183,6 @@ s.record)
 	\outy, [1,3,0,2],
 	\outz, [1,3,0,2]));
 ))*/
-
-
-
-
-
-
-
 
 
 

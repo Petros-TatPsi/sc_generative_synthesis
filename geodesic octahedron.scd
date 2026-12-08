@@ -35,7 +35,7 @@ signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loa
 )
 )
 
-
+////lamdoma tensor synthesis additive
 
 (
 SynthDef(\wave, {
@@ -116,7 +116,7 @@ wrappedOut.value(outy, PanAz.ar(4,LeakDC.ar(
 FreeVerb.ar(current*sig2.fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
 
 wrappedOut.value(outz, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar(current*sig2.fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
+FreeVerb.ar(current*sig3.fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
 };
 //az=(az+(pi/speakers)).wrap(pi.neg,pi);
 //az0=(az0+gl).wrap(pi.neg,pi);

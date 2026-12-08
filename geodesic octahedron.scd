@@ -76,7 +76,7 @@ iter.do{
 //az = (az+(pi/iter)).wrap(az0, (az0+(pi/speakers)));
 az = (az+si).wrap(az0, (az0+(pi/speakers)));
 el = (el+gl).wrap2(0.5pi);
-			Complex(0,0).rho
+
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);

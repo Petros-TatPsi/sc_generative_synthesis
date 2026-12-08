@@ -68,7 +68,7 @@ el = (my*0.5pi);
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
-//group=(hx*hy*hz);
+group=(hx+hy+hz);
 
 x = ((cos(az) * cos(el)));
 y = ((sin(az) * cos(el)));
@@ -88,10 +88,10 @@ sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2
 envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
 
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb*1));
-Out.ar(out, LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal), mul:envh*1));
-Out.ar(out, LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal), mul:envh*1));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*group), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*group), mul:envb*1));
+Out.ar(out, LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal*group), mul:envh*1));
+Out.ar(out, LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal*group), mul:envh*1));
 }).add;
 );
 
@@ -179,7 +179,7 @@ s.makeGui(w);
 ~bufferSize = 2048*8;
 ~signalSize = 1024*8);
 ( ~w= Buffer.alloc(s,~bufferSize);
-{var signal, wt, ph=[0.5pi];
+{var signal, wt, ph=[0pi];
 signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loadCollection(wt);
 //	signal.plot;
 }.value;
@@ -195,7 +195,7 @@ arg m=1, n=1, mix=0.1, gain=5, fund=32, mod=0.1, pann_lfo=1, drive=0.01, limit=1
 
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var ret=0, iter=6, speakers=5, set, pos1, pos2, pos3, current;
+var ret=0, iter=3, speakers=8, set, pos1, pos2, pos3, current;
 var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0;
 var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, tone,mag=2;
 ////8ch ring on x,y,z of octahedron, that is xy plane, xz plane and yz plane
@@ -227,11 +227,11 @@ iter.do{
 //az = (az+(pi/iter)).wrap(az0, (az0+(pi/speakers)));
 az = (az+si).wrap(az0, (az0+(pi/speakers)));
 el = (el+gl).wrap2(0.5pi);
-
+			Complex(0,0).rho
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
-set=(hx*hy*hz);
+set=(hx+hy+hz);
 
 x = ((cos(az) * cos(el))*mag);  y = ((sin(az) * cos(el))*mag);  z = ((sin(el))*mag);
 
@@ -256,9 +256,9 @@ sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.s
 sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 sig2=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 
-pos1=LFSaw.kr((pann_lfo*hx), iphase:1);
-pos2=LFSaw.kr((pann_lfo*hy), iphase:0.5);
-pos3=LFSaw.kr((pann_lfo*hz), iphase:0.5);
+pos1=LFSaw.kr((pann_lfo*tx), iphase:1);
+pos2=LFSaw.kr((pann_lfo*ty), iphase:0.5);
+pos3=LFSaw.kr((pann_lfo*tz), iphase:0.5);
 
 wrappedOut.value(outx, PanAz.ar(4,LeakDC.ar(
 FreeVerb.ar(current*sig1.fold2(limit), (mix*1), rx), mul:set), pos:(pos1+x).wrap2(1), width:(pann_field), level:(line+env)));
@@ -282,10 +282,10 @@ az0=(az0+gl).wrap(pi.neg,pi);
 ~runs=Synth.new(\wave).register;
 (
 ~runs.set(
-	\shape,0.1, \resonance,0.01, \drive,0.1, \overdrive,2,
-	\limit,0.33, \mix,0.1, \gain,0.2, \fund,256, \key, 0, \fm_range,0,
-	\mod,64.reciprocal, \pann_field, 3, \pann_lfo,64.reciprocal, \m,0, \n,1,
-	\attack,0.1, \decay,4, \tempo,4, \line,0.1,
+	\shape,0.01, \resonance,0.01, \drive,0.01, \overdrive,8,
+	\limit,1, \mix,0.4, \gain,8, \fund,256, \key, 0, \fm_range,0,
+	\mod,32.reciprocal, \pann_field, 3, \pann_lfo,64.reciprocal, \m,1, \n,1,
+	\attack,0.1, \decay,2, \tempo,4, \line,0.1,
 	\outx, [0,1,2,3],
 	\outy, [1,3,0,2],
 	\outz, [1,3,0,2]));

@@ -246,19 +246,26 @@ rz = 2.pow((z * (992.neg+fm_range)).round(1) / 992);
 temper=(tx*ty*tz);
 amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal);
 ret=(ret+(pi/iter)).wrap(pi.neg,pi);
-freq=(fund*iter*tone)	;
+freq=(fund*iter*tone);
 
-sig1=(Osc.ar(~w.bufnum, (freq*temper) , phase:(ret+(x*pi)).wrap(pi.neg,pi), mul:amp*x.sign*temper.reciprocal).fold2(shape));
-sig2=(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:amp*y.sign*temper.reciprocal).fold2(shape));
-sig3=(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:amp*z.sign*temper.reciprocal).fold2(shape));
+sig1=((SinOsc.ar((freq*temper) , phase:(ret+(x*pi)).wrap(pi.neg,pi), mul:(amp*x.sign*temper.reciprocal)))*
+		(Osc.ar(~w.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+line));
 
-sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
-sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
-sig2=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
+sig2=((SinOsc.ar((freq*temper) , phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)))*
+		(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+line));
+
+sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)))*
+		(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+line));
+
+//sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
+//sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
+//sig3=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 
 pos1=LFSaw.kr((pann_lfo*tx), iphase:1);
 pos2=LFSaw.kr((pann_lfo*ty), iphase:0.5);
 pos3=LFSaw.kr((pann_lfo*tz), iphase:0.5);
+
+};
 
 wrappedOut.value(outx, PanAz.ar(4,LeakDC.ar(
 FreeVerb.ar(current*sig1.fold2(limit), (mix*1), rx), mul:set), pos:(pos1+x).wrap2(1), width:(pann_field), level:(line+env)));
@@ -267,8 +274,7 @@ wrappedOut.value(outy, PanAz.ar(4,LeakDC.ar(
 FreeVerb.ar(current*sig2.fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
 
 wrappedOut.value(outz, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar(current*sig2.fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
-};
+FreeVerb.ar(current*sig3.fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
 //az=(az+(pi/speakers)).wrap(pi.neg,pi);
 //az0=(az0+gl).wrap(pi.neg,pi);
 az=(az+gl).wrap(pi.neg,pi);
@@ -282,8 +288,8 @@ az0=(az0+gl).wrap(pi.neg,pi);
 ~runs=Synth.new(\wave).register;
 (
 ~runs.set(
-	\shape,0.01, \resonance,0.01, \drive,0.01, \overdrive,8,
-	\limit,1, \mix,0.4, \gain,8, \fund,256, \key, 0, \fm_range,0,
+	\shape,0.01, \resonance,0.01, \drive,0.01, \overdrive,1,
+	\limit,1, \mix,0.4, \gain,0.1, \fund,256, \key, 0, \fm_range,0,
 	\mod,32.reciprocal, \pann_field, 3, \pann_lfo,64.reciprocal, \m,1, \n,1,
 	\attack,0.1, \decay,2, \tempo,4, \line,0.1,
 	\outx, [0,1,2,3],

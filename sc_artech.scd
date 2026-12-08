@@ -175,7 +175,7 @@ s.makeGui(w);
 
 /////////////spherical harmonic torus collapse on z at harmonics 1,3,5,7....
 (
-(~n=1.neg;~array=496.collect{~n=~n+1;2.pow(~n/992)};
+(~n=1.neg;~array=56.collect{~n=~n+1;2.pow(~n/56)};
 ~bufferSize = 2048*8;
 ~signalSize = 1024*8);
 ( ~w= Buffer.alloc(s,~bufferSize);
@@ -249,14 +249,15 @@ ret=(ret+(pi/iter)).wrap(pi.neg,pi);
 freq=(fund*iter*tone);
 
 sig1=((SinOsc.ar((freq*temper) , phase:(ret+(x*pi)).wrap(pi.neg,pi), mul:(amp*x.sign*temper.reciprocal)))*
-		(Osc.ar(~w.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+line));
+		(Osc.ar(~w.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+(line*2)));
 
 sig2=((SinOsc.ar((freq*temper) , phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)))*
-		(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+line));
+	(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+(line*2)));
 
 sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)))*
-		(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+line));
+	(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+(line*2)));
 
+////for no carrier sig, feedbackform waveform
 //sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 //sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 //sig3=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
@@ -288,9 +289,9 @@ az0=(az0+gl).wrap(pi.neg,pi);
 ~runs=Synth.new(\wave).register;
 (
 ~runs.set(
-	\shape,0.01, \resonance,0.01, \drive,0.01, \overdrive,1,
-	\limit,1, \mix,0.4, \gain,0.1, \fund,256, \key, 0, \fm_range,0,
-	\mod,32.reciprocal, \pann_field, 3, \pann_lfo,64.reciprocal, \m,1, \n,1,
+	\shape,1, \resonance,0.01, \drive,0.001, \overdrive,0.06,
+	\limit,2, \mix,0.1, \gain,0.1, \fund,512, \key, 0, \fm_range,0,
+	\mod,32.reciprocal, \pann_field, 2, \pann_lfo,64.reciprocal, \m,1, \n,1,
 	\attack,0.1, \decay,2, \tempo,4, \line,0.1,
 	\outx, [0,1,2,3],
 	\outy, [1,3,0,2],

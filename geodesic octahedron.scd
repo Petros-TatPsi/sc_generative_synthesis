@@ -140,17 +140,17 @@ az0=(az0+gl).wrap(pi.neg,pi);
 	\mod,64.reciprocal, \pann_field, 3, \pann_lfo,64.reciprocal, \m,0, \n,1,
 	\attack,0.1, \decay,4, \tempo,4, \line,0.1,
 	\outx, [0,1,2,3],
-	\outy, [1,3,0,2],
-	\outz, [1,3,0,2]));
+	\outy, [2,3,4,5],
+	\outz, [4,5,6,7]]));
 );
 
 (
 ~pann = Routine({loop{
-~runs.set(\outx, (0..3).rotate(4.rand));
+~runs.set(\outx, (0..7).rotate(8.rand));
 (4.reciprocal).wait;
-~runs.set(\outy, (0..3).rotate(4.rand));
+~runs.set(\outy, (0..7).rotate(8.rand));
 (4.reciprocal).wait;
-~runs.set(\outz, (0..3).rotate(4.rand));
+~runs.set(\outz, (0..7).rotate(8.rand));
 (2.reciprocal).wait;
 }});
 );

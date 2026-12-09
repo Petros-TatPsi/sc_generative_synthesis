@@ -35,7 +35,7 @@ signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loa
 )
 )
 
-////lamdoma tensor synthesis additive
+
 
 (
 SynthDef(\wave, {
@@ -52,6 +52,9 @@ var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, ton
 //var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
 //var outy = NamedControl.kr(\outy, [0,8,9,10,4,11,12,13]);
 //var outz = NamedControl.kr(\outz, [2,14,9,15,6,16,12,17]);
+//[0,1,2,3,4,5,6,7]
+//[2,3,4,5,6,7,8,9]
+//[4,5,6,7,8,9,10,11]
 ///for eficiency geodesic rings are compresed to 8 channels of three instances
 ///for which routine rotates to plane phases
 ///quad tetrahedron for further compression under same named control princible
@@ -116,7 +119,7 @@ wrappedOut.value(outy, PanAz.ar(4,LeakDC.ar(
 FreeVerb.ar(current*sig2.fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
 
 wrappedOut.value(outz, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar(current*sig3.fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
+FreeVerb.ar(current*sig2.fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
 };
 //az=(az+(pi/speakers)).wrap(pi.neg,pi);
 //az0=(az0+gl).wrap(pi.neg,pi);

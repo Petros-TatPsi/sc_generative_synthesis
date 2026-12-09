@@ -94,9 +94,10 @@ Out.ar(out, LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sq
 Out.ar(out, LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal*group), mul:envh*1));
 }).add;
 );
-
+(
 ~run=Synth.new(\tech).register;
-~run.set(\m,1, \n,1, \pann,0.1, \hat,8, \attack,100, \dec,100, \out,4.rand, \angle,0.5pi, \mix,0.01, \limith,1,\limitb,1);
+~run.set(\m,1, \n,1, \pann,0.1, \hat,9, \attack,100, \dec,100, \out,4.rand, \angle,0.5pi, \mix,0.01, \limith,1,\limitb,1);
+)
 
 (
 ~hat_pann = Routine({loop{
@@ -203,6 +204,9 @@ var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, ton
 //var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
 //var outy = NamedControl.kr(\outy, [0,8,9,10,4,11,12,13]);
 //var outz = NamedControl.kr(\outz, [2,14,9,15,6,16,12,17]);
+//[0,1,2,3,4,5,6,7]
+//[2,3,4,5,6,7,8,9]
+//[4,5,6,7,8,9,10,11]
 ///for eficiency geodesic rings are compresed to 8 channels of three instances
 ///for which routine rotates to plane phases
 ///quad tetrahedron for further compression under same named control princible

@@ -35,7 +35,17 @@ signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loa
 )
 )
 
-
+// (///lamdoma method
+// (~n=0;~array=56.collect{~n=~n+1;((~n+1)/~n)};
+// ~bufferSize = 2048*8;
+// ~signalSize = 1024*8);
+// ( ~w= Buffer.alloc(s,~bufferSize);
+// {var signal, wt, ph=[0pi];
+// 	signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loadCollection(wt);
+// 	signal.plot;
+// }.value;
+// )
+// )
 
 (
 SynthDef(\wave, {

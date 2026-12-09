@@ -52,7 +52,7 @@ var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, ton
 //var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
 //var outy = NamedControl.kr(\outy, [0,8,9,10,4,11,12,13]);
 //var outz = NamedControl.kr(\outz, [2,14,9,15,6,16,12,17]);
-//[0,1,2,3,4,5,6,7]////space[0,1,2,3][2,3,4,5][4,5,6,7]
+//[0,1,2,3,4,5,6,7]
 //[2,3,4,5,6,7,8,9]
 //[4,5,6,7,8,9,10,11]
 ///for eficiency geodesic rings are compresed to 8 channels of three instances
@@ -61,6 +61,7 @@ var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, ton
 var outx = NamedControl.kr(\outx, [0,1,2,3]);
 var outy = NamedControl.kr(\outy, [1,3,0,2]);
 var outz = NamedControl.kr(\outz, [1,3,0,2]);
+////space[0,1,2,3]///thesis[2,3,4,5]//collapse antithesis[4,5,6,7]//mirror antithesis
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(attack+decay).reciprocal)), gain, doneAction:0);

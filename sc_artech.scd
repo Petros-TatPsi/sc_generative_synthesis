@@ -4,7 +4,7 @@ s.options.memSize=8192*16;
 s.options.numWireBufs = 64*16;
 s.options.maxNodes = 1024*16;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////interface////////////////
-s.options.numOutputBusChannels=8;
+s.options.numOutputBusChannels=5;
 //s.options.numInputBusChannels=2;
 s.options.sampleRate = 44100;
 //s.options.device= ("ASIO : ASIO4ALL t2");
@@ -29,8 +29,8 @@ Buffer.freeAll;
 	//((~n+1)/~n)
 	((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))
 };
-~bufferSize = 2048*4;
-~signalSize = 1024*4);
+~bufferSize = 2048*8;
+~signalSize = 1024*8);
 (~nr=1.neg;
 ~arrayr=496.collect{var set;~nr=~nr+1; set=2.pow(~nr/992);
 	//((~n+1)/~n)
@@ -59,10 +59,11 @@ wt = signal.asWavetable;
 
 (
 SynthDef(\tech, {
-arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1, dec=1, out=0, n=1, angle=0pi;
-var freqh, freqb, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, hx, hy, hz, tx, ty ,tz, az ,el, mx, my, control;
+arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1, dec=1, n=1;
+var freqh, freqb, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, temper;
+var hx, hy, hz, tx, ty ,tz, az ,el, mx, my, control,group, angle=0pi;
 
-//angle=LFSaw.kr(pann,mul:pi);
+angle=LFSaw.kr(pann,mul:pi);
 control = exp(Complex(0,1)*angle);
 
 mx = control.real;
@@ -78,6 +79,7 @@ group=(hx+hy+hz);
 x = ((cos(az) * cos(el)));
 y = ((sin(az) * cos(el)));
 z = ((sin(el)));
+temper=(x*y*z);
 
 tx = 2.pow((x * 992.neg).round(1) / 992);
 ty = 2.pow((y * 992.neg).round(1) / 992);
@@ -85,68 +87,277 @@ tz = 2.pow((z * 992.neg).round(1) / 992);
 freqb = tempo*(1 + 1.sqrt);
 freqh = hat*(1 + 1.sqrt)*tempo;
 
-sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limitb));
-sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limitb));
-sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limith));
-sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2(limith));
+sigb =  (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limitb));
+sigb1 =  (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limitb));
+sigh =  (Osc.ar(~w.bufnum,freqh , phase:php, mul:1).fold2(limith));
+sigh1 =  (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:1).fold2(limith));
 
-envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
-envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
+envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh*tempo)), levelScale:gain);
+envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), gate: Trig.kr(Impulse.kr(freqb*tempo)), levelScale:gain);
 
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*group), mul:envb));
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*group), mul:envb*1));
-Out.ar(out, LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal*group), mul:envh*1));
-Out.ar(out, LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal*group), mul:envh*1));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*1), mul:envb*1));
+Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal*1), mul:envh*1),x));
+Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal*1), mul:envh*1),y));
 }).add;
 );
 (
 ~run=Synth.new(\tech).register;
-~run.set(\m,1, \n,1, \pann,0.1, \hat,9, \attack,100, \dec,100, \out,4.rand, \angle,0.5pi, \mix,0.01, \limith,1,\limitb,1);
-)
+
+
+~run.set(\m,1, \n,1, \pann,0.1, \hat,8, \attack,100,
+
+	\limitb,0.5,
+
+	\gain,1,\tempo,1 , \dec,10, \out,0.rand, \mix,1, \limith,1,);
+
 
 (
+~runs=Synth.new(\wave).register;
+
+
+(
+~runs.set(
+	\shape,0.1, \resonance,0.1, \drive,0.01, \overdrive,0.01,
+
+	\limit,2, \mix,0.7, \key, 0, \fm_range,0,
+
+	\mod,256, \pann_field, 2, \pann_lfo,128.reciprocal, \m,0, \n,3,
+
+     \decay,4, \tempo,32,
+
+	 \fund,2,
+
+	\gain,1,
+
+	\attack,0.01,
+
+	\line,0.05,
+
+	\outx, [0,1,2,3],
+	\outy, [2,3,4,5],
+	\outz, [4,5,6,7]));
+)
+)
+
+///////////////////////mod routines
+(
 ~hat_pann = Routine({loop{
-~run.set(\out, 4.rand);
-(2.reciprocal).wait;
+//~run.set(\out, 1.rand);
+(4.reciprocal).wait;
 }});
 );
 
 ~hat_pann.play;
+~hat_pann.stop
+
+(
+~pann = Routine({loop{
+~runs.set(\outx, [0,1,2,3].rotate(24.rand));
+(4.reciprocal).wait;
+~runs.set(\outy, [2,3,4,5].rotate(24.rand));
+(4.reciprocal).wait;
+~runs.set(\outz, [4,5,6,7].rotate(24.rand));
+(2.reciprocal).wait;
+}});
+);
+
+~pann.play;
+~pann.stop;
+~pann.pause;
 
 //////////////////////////////////////////////////////////////midi
 (MIDIClient.init;  MIDIIn.connect;
 //MIDIFunc.trace(true);
 
-(MIDIdef.cc(\knob0tempo, {|val, num, chan|
+(MIDIdef.cc(\knob0, {|val, num, chan|
 var tempo;
-tempo = val.linlin(0, 127, 1/16, 8).round(1/16);
+tempo = val.linlin(0, 127, 512.reciprocal, 16).round(512.reciprocal);
 tempo.postln;
-~run.set(\tempo,tempo)}, 0));
+~run.set(\pann, tempo);
+~runs.set(\mod,tempo);
+}, 0));
 
-(MIDIdef.cc(\knob1gain, {|val, num, chan|
+(MIDIdef.cc(\knob1, {|val, num, chan|
+var tempo;
+tempo = val.linlin(0, 127, 1/4, 64).round(1/4);
+tempo.postln;
+~runs.set(\tempo,tempo);
+}, 1));
+
+(MIDIdef.cc(\knob2, {|val, num, chan|
+var tempo;
+tempo = val.linlin(0, 127, 1/4, 2).round(1/4);
+tempo.postln;
+~run.set(\tempo,tempo);
+}, 2));
+
+(MIDIdef.cc(\knob3, {|val, num, chan|
 var gain;
-gain = val.linlin(0, 127, 0.1,3.sqrt);
+gain = val.linlin(0, 127, 0,4).round(1).asInteger;
 gain.postln;
-~run.set(\gain,gain)}, 1));
+~run.set(\m,gain);
+~runs.set( \m,gain);
+~run.set(\n,gain+1);
+~runs.set( \n,gain+1)
+}, 3));
 
-(MIDIdef.cc(\knob2mix, {|val, num, chan|
-var mix;
-mix = val.linlin(0, 127, 0.001, 1);
-mix.postln;
-~run.set(\mix,mix)}, 2));
-
-(MIDIdef.cc(\knob3limithat, {|val, num, chan|
+(MIDIdef.cc(\knob4, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 0.01, 2.sqrt);
+limit = val.linlin(0, 127, 0.1, 8);
 limit.postln;
-~run.set(\limith,limit)}, 3));
+~runs.set(\decay,limit)
+}, 4));
 
-(MIDIdef.cc(\knob4limitkick, {|val, num, chan|
+(MIDIdef.cc(\knob5, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 0.01, 2.sqrt);
+limit = val.linlin(0, 127, 128.reciprocal, 1);
 limit.postln;
-~run.set(\limitb,limit)}, 4));
+~runs.set(\pann_lfo,limit);
+}, 5));
+
+(MIDIdef.cc(\knob6, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 1, 16).round(1).asInteger;
+limit.postln;
+~run.set(\hat,limit);
+}, 6));
+
+(MIDIdef.cc(\knob7, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 1, 1000);
+limit.postln;
+~run.set(\attack,limit);
+}, 7));
+
+(MIDIdef.cc(\knob8, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0.5,100);
+limit.postln;
+~run.set(\dec,limit);
+}, 8));
+
+(MIDIdef.cc(\knob9, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0.001, 1);
+limit.postln;
+~run.set(\mix,limit,);
+~runs.set(\mix,limit)
+}, 9));
+
+(MIDIdef.cc(\knob10, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0.01, 3.sqrt);
+limit.postln;
+~run.set( \limith,limit);
+}, 10));
+
+(MIDIdef.cc(\knob11, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0.1, 3.sqrt);
+limit.postln;
+~runs.set(\limit,limit)
+}, 11));
+
+(MIDIdef.cc(\knob12, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0.01, 3.sqrt);
+limit.postln;
+~run.set(\gain,limit);
+}, 12));
+
+(MIDIdef.cc(\knob13, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 1, 4);
+limit.postln;
+~runs.set(\pann_field,limit)
+}, 13));
+
+(MIDIdef.cc(\knob14, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0, 992).round(1).asInteger;
+limit.postln;
+~runs.set(\fm_range,limit)
+}, 14));
+
+(MIDIdef.cc(\knob15, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0.01, 1);
+limit.postln;
+~runs.set(\shape,limit)
+}, 15));
+
+(MIDIdef.cc(\knob16, {|val, num, chan|
+var limit;
+limit = val.linlin(0, 127, 0.001, 1);
+limit.postln;
+~runs.set(\overdrive,limit)
+}, 16));
+
+
+(MIDIdef.cc(\pad0, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=0);
+ton.postln;
+}, 17));
+(MIDIdef.cc(\pad1, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=2);
+ton.postln;
+}, 18));
+(MIDIdef.cc(\pad2, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=3);
+ton.postln;
+}, 19));
+(MIDIdef.cc(\pad3, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=5);
+ton.postln;
+}, 20));
+(MIDIdef.cc(\pad4, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=7);
+ton.postln;
+}, 21));
+(MIDIdef.cc(\pad5, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=9);
+ton.postln;
+}, 22));
+(MIDIdef.cc(\pad6, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=10);
+ton.postln;
+}, 23));
+(MIDIdef.cc(\pad7, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=1);
+ton.postln;
+}, 24));
+(MIDIdef.cc(\pad8, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=8);
+ton.postln;
+}, 25));
+(MIDIdef.cc(\pad9, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=4);
+ton.postln;
+}, 26));
+(MIDIdef.cc(\pad10, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=11);
+ton.postln;
+}, 27));
+(MIDIdef.cc(\pad11, {|val, num, chan, sec|
+var ton;
+if(val > 0, ton=5);
+ton.postln;
+}, 28));
 )
+
+
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////δρονο
@@ -155,42 +366,18 @@ limit.postln;
 ~count=16; thisThread.randSeed = 1923; ~nth=0; ~nph=0;
 ~a=~count.collect{~nth=(~nth+(pi/~count)).wrap(0,0.5pi)}; ~b=~count.collect{~nph=(~nph+(0.5pi/~count)).wrap(0,0.5pi)};
 ~theta=~count.collect{|i| ~a.[i]}; ~phi=~count.collect{|i| ~b.[i]};*/
-
-(
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////server////////////////
-s.options.memSize=8192*32;
-s.options.numWireBufs = 64*32;
-s.options.maxNodes = 1024*16;
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////interface////////////////
-s.options.numOutputBusChannels=4;
-//s.options.numInputBusChannels=2;
-s.options.sampleRate = 44100;
-//s.options.device= ("ASIO : ASIO4ALL t2");
-//ServerOptions.inDevices
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////recording settings////////////////
-//s.recChannels=2;
-//s.recHeaderFormat="aiff"
-//s.recSampleFormat="intemper6"
-s.boot;
-)
-
-s.scope;
-s.meter;
-s.freqscope;
-s.makeGui(w);
-
 /////////////spherical harmonic torus collapse on z at harmonics 1,3,5,7....
 (
-(~n=0;~array=56.collect{~n=~n+1;2.pow(~n/56);
-	((~n+1)/~n)
+(~nv=0;~arrayv=56.collect{~nv=~nv+1;2.pow(~nv/56);
+	((~nv+1)/~nv)
 	//var set;~n=~n+1; set=2.pow(~n/56);
 	//((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))
 };
-~bufferSize = 2048*8;
-~signalSize = 1024*8);
-( ~w= Buffer.alloc(s,~bufferSize);
+~bufferSizev = 2048*8;
+~signalSizev = 1024*8);
+( ~wv= Buffer.alloc(s,~bufferSizev);
 {var signal, wt, ph=[0pi];
-signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loadCollection(wt);
+signal=Signal.sineFill(~signalSizev,~arrayv,ph);  wt = signal.asWavetable;  ~wv.loadCollection(wt);
 	signal.plot;
 }.value;
 )
@@ -200,7 +387,7 @@ signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loa
 
 (
 SynthDef(\wave, {
-arg m=1, n=1, mix=0.1, gain=5, fund=32, mod=0.1, pann_lfo=1, drive=0.01, limit=1, tempo=1, key=0,
+arg m=1, n=1, mix=0.1, gain=5, fund=2, mod=0.1, pann_lfo=1, drive=0.01, limit=1, tempo=1, key=0,
 	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=5, line=0.1, fm_range=0;
 
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
@@ -227,10 +414,10 @@ var outy = NamedControl.kr(\outy, [2,3,4,5]);
 var outz = NamedControl.kr(\outz, [4,5,6,7]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
-env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(attack+decay).reciprocal)), gain, doneAction:0);
+env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(1+0).reciprocal)), gain, doneAction:0);
 //env=1;
 
-pann=LFSaw.ar(mod, mul: 0.5pi);
+pann=LFSaw.kr(mod, mul: 0.5pi);
 //control=exp(Complex(0,1)*pann);
 //el = (control.imag*0.5pi);
 el = pann;
@@ -262,16 +449,16 @@ rz = 2.pow((z * (992.neg+fm_range)).round(1) / 992);
 temper=(tx*ty*tz);
 amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal);
 ret=(ret+(pi/iter)).wrap(pi.neg,pi);
-freq=(fund*iter*tone);
+freq=(fund*55*tone*temper);
 
-sig1=((SinOsc.ar((freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)))*
-		(Osc.ar(~w.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+sig1=((SinOsc.ar((freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign)))*
+		(Osc.ar(~wv.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+(line*2)));
 
-sig2=((SinOsc.ar((freq*temper) , phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)))*
-	(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+sig2=((SinOsc.ar((freq*temper) , phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign)))*
+	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+(line*2)));
 
-sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)))*
-	(Osc.ar(~w.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign)))*
+	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+(line*2)));
 
 ////for no carrier sig, feedbackform waveform
 //sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
@@ -298,52 +485,7 @@ az0=(az0+gl).wrap(pi.neg,pi);
 }).add;
 );
 
-//////////////////in this schema drive is mul noise current wave widthand overdrive its relative amplitude to carrier
-(
-~runs=Synth.new(\wave).register;
-(
-~runs.set(
-	\shape,1, \resonance,0.01, \drive,0.001, \overdrive,0.06,
-	\limit,2, \mix,0.1, \gain,0.1, \fund,512, \key, 0, \fm_range,0,
-	\mod,32.reciprocal, \pann_field, 2, \pann_lfo,64.reciprocal, \m,1, \n,1,
-	\attack,0.1, \decay,2, \tempo,4, \line,0.1,
-	\outx, [0,1,2,3],
-	\outy, [2,3,4,5],
-	\outz, [4,5,6,7]));
-);
 
-(
-~pann = Routine({loop{
-~runs.set(\outx, (0..7).rotate(8.rand));
-(4.reciprocal).wait;
-~runs.set(\outy, (0..7).rotate(8.rand));
-(4.reciprocal).wait;
-~runs.set(\outz, (0..7).rotate(8.rand));
-(2.reciprocal).wait;
-}});
-);
-
-~pann.play;
-~pann.stop;
-~pann.pause;
-///////////////////////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////runsetrecord
-/////////////////////////////////////////////////////////////////////////////////////////////////////
-(
-~runs=Synth.new(\wave).register;  ~run=Synth.new(\tech).register;
-s.record)
-
-/*((
-(
-~tone_index = Pseq([2, 7,10,10,12,12,10,10,12,12,10,10, 9, 9, 7, 7],inf).asStream;
-);
-~runs=Synth.new(\wave).register;
-~note = Routine({loop{
-~runs.set(\key, ~tone_index.next, \tempo, 8);
-(8.reciprocal*(0.01+2)).wait;
-}});
-);
-*/
 
 
 

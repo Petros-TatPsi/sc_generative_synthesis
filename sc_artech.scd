@@ -248,13 +248,11 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 	\mod,256, \pann_field, 2, \pann_lfo,128.reciprocal, \m,0, \n,1,
 
-     \decay,4, \tempo,32,
+     \decay,4, \tempo,32, \attack,0.01,
 
 	 \fund,2,
 
 	\gain,1,
-
-	\attack,0.01,
 
 	\line,0.05,
 
@@ -317,13 +315,10 @@ tempo.postln;
 }, 2));
 
 (MIDIdef.cc(\knob3, {|val, num, chan|
-var gain;
-gain = val.linlin(0, 127, 0,2).round(1).asInteger;
-gain.postln;
-~run.set(\m,gain);
-~runs.set( \m,gain);
-~run.set(\n,gain+1);
-~runs.set( \n,gain+1)
+var limit;
+limit = val.linlin(0, 127, 0.01, 1);
+limit.postln;
+~runs.set(\attack,limit)
 }, 3));
 
 (MIDIdef.cc(\knob4, {|val, num, chan|

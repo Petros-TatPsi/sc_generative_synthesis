@@ -6,7 +6,7 @@ https://www.lambdoma.com/
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-SC_PERCUSSION AND GEODESIC OCTAHEDRON_(sc_artech.scd, geodesic octahedron.scd)
+SC_PERCUSSION AND GEODESIC OCTAHEDRON_______[sc_artech.scd, geodesic octahedron.scd]
 
 
 
@@ -19,7 +19,7 @@ artech.scd script includes both in current state as percussion and drone
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-SC_STOCHASTIC SYNTHESIS_(sc_ambisonic synth)
+SC_STOCHASTIC SYNTHESIS_______[sc_ambisonic synth]
 
 sc rain is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
 Script has following sections:
@@ -44,7 +44,7 @@ Current state of note sequence is random index of 12 vertice-polytope
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-SC_SAMPLING AND LOOPING_(sc_verbcoder_f, calcplot astronomikal.scd)
+SC_SAMPLING AND LOOPING_______[sc_verbcoder_f, calcplot astronomikal.scd]
 
 verbkoder and calcplot scd script files, with definition for buffer file looper and sampler among other sound file renders.
 

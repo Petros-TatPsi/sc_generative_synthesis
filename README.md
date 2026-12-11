@@ -19,7 +19,7 @@ artech.scd script includes both in current state as percussion and drone
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-SC_STOCHASTIC SYNTHESIS_______[sc_ambisonic synth]
+SC_STOCHASTIC SYNTHESIS_______[sc_ambisonic synth.scd]
 
 sc rain is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
 Script has following sections:

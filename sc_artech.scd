@@ -98,8 +98,8 @@ envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), ga
 
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
-Out.ar(0, PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix), tx, mul:limith.sqrt.reciprocal*1), mul:envh), control.real));
-Out.ar(0, PanAz.ar(3,LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix), ty, mul:limith.sqrt.reciprocal*1), mul:envh), control.imag));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix), tx, mul:limith.sqrt.reciprocal*1), mul:envh), control.real));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix), ty, mul:limith.sqrt.reciprocal*1), mul:envh), control.imag));
 }).add;
 );
 
@@ -127,30 +127,14 @@ signal=Signal.sineFill(~signalSizev,~arrayv,ph);  wt = signal.asWavetable;  ~wv.
 (
 SynthDef(\wave, {
 arg m=1, n=1, mix=0.1, gain=5, fund=2, mod=0.1, pann_lfo=1, drive=0.01, limit=1, tempo=1, key=0,
-	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=5, line=0.1, fm_range=0;
+	shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=5, line=0.1, fm_range=0;
 
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var ret=0, iter=3, speakers=8, set, pos1, pos2, pos3, current;
-var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0;
+var ret=0, iter=3, speakers=8, set, pos, current;
+var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0, place;
 var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, tone,mag=2;
-////8ch ring on x,y,z of octahedron, that is xy plane, xz plane and yz plane
-////outx is xy plane, outy is xz plane, outz is yz plane
-//var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
-//var outy = NamedControl.kr(\outy, [0,8,9,10,4,11,12,13]);
-//var outz = NamedControl.kr(\outz, [2,14,9,15,6,16,12,17]);
-//[0,1,2,3,4,5,6,7]
-//[2,3,4,5,6,7,8,9]
-//[4,5,6,7,8,9,10,11]
-///for eficiency geodesic rings are compresed to 8 channels of three instances
-///for which routine rotates to plane phases
-///quad tetrahedron for further compression under same named control princible
-//var outx = NamedControl.kr(\outx, [0,1,2,3]);
-//var outy = NamedControl.kr(\outy, [1,3,0,2]);
-//var outz = NamedControl.kr(\outz, [1,3,0,2]);
-var outx = NamedControl.kr(\outx, [0,1,2,3]);
-var outy = NamedControl.kr(\outy, [1,3,0,2]);
-var outz = NamedControl.kr(\outz, [1,3,0,2]);
+var out0 = NamedControl.kr(\out0, [0,1]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(1+0).reciprocal)), gain, doneAction:0);
@@ -184,7 +168,6 @@ rx = 2.pow((x * (992.neg+fm_range)).round(1) / 992);
 ry = 2.pow((y * (992.neg+fm_range)).round(1) / 992);
 rz = 2.pow((z * (992.neg+fm_range)).round(1) / 992);
 
-
 temper=(tx*ty*tz);
 amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal);
 ret=(ret+(pi/iter)).wrap(pi.neg,pi);
@@ -204,18 +187,15 @@ sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul
 //sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 //sig3=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 
-pos1=LFSaw.kr((pann_lfo*tx), iphase:1);
-pos2=LFSaw.kr((pann_lfo*ty), iphase:0.5);
-pos3=LFSaw.kr((pann_lfo*tz), iphase:0.5);
+pos=LFSaw.kr((pann_lfo*temper));
 
+sig=(sig1+sig2+sig3);
+place=((x+y+z))/9.sqrt;
+
+wrappedOut.value(out0, Pan2.ar(2,LeakDC.ar(
+FreeVerb.ar((current*sig).fold2(limit), (mix*1), ((rx+ry+rz)/9.sqrt)), mul:set), pos:(pos+place).wrap2(1), level:(line+env)));
 };
 
-wrappedOut.value(outx, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar((current*sig1).fold2(limit), (mix*1), rx), mul:set), pos:(pos1+x).wrap2(1), width:(pann_field), level:(line+env)));
-wrappedOut.value(outy, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar((current*sig2).fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
-wrappedOut.value(outz, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar((current*sig3).fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
 //az=(az+(pi/speakers)).wrap(pi.neg,pi);
 //az0=(az0+gl).wrap(pi.neg,pi);
 az=(az+gl).wrap(pi.neg,pi);
@@ -256,9 +236,8 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 	\line,0.05,
 
-	\outx, [0,1,2,3],
-	\outy, [1,3,0,2],
-	\outz, [1,3,0,2]));
+	\out0, [0,1]
+));
 )
 )
 
@@ -275,11 +254,7 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 (
 ~pann = Routine({loop{
-~runs.set(\outx, [0,1,2,3].rotate(4.rand));
-(4.reciprocal).wait;
-~runs.set(\outy, [1,3,0,2].rotate(4.rand));
-(4.reciprocal).wait;
-~runs.set(\outz, [1,3,0,2].rotate(4.rand));
+~runs.set(\out0, [0,1].rotate(2.rand));
 (2.reciprocal).wait;
 }});
 );
@@ -387,9 +362,9 @@ limit.postln;
 
 (MIDIdef.cc(\knob13, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 1, 4);
+limit = val.linlin(0, 127, 0.01, 3.sqrt);
 limit.postln;
-~runs.set(\pann_field,limit)
+~runs.set(\gain,limit)
 }, 13));
 
 (MIDIdef.cc(\knob14, {|val, num, chan|

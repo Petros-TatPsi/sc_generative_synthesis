@@ -117,7 +117,7 @@ Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix), ty, mul:lim
 ( ~wv= Buffer.alloc(s,~bufferSizev);
 {var signal, wt, ph=[0pi];
 signal=Signal.sineFill(~signalSizev,~arrayv,ph);  wt = signal.asWavetable;  ~wv.loadCollection(wt);
-	signal.plot;
+	//signal.plot;
 }.value;
 )
 )
@@ -131,8 +131,8 @@ arg m=1, n=1, mix=0.1, gain=5, fund=2, mod=0.1, pann_lfo=1, drive=0.01, limit=1,
 
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var ret=0, iter=3, speakers=8, set, pos, current;
-var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0, place;
+var ret=0, iter=3, speakers=8, set, pos, current, pos1, pos2, pos3;
+var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0, sigx=0, sigy=0, sigz=0;
 var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, tone,mag=2;
 var out0 = NamedControl.kr(\out0, [0,1]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
@@ -164,38 +164,43 @@ x = ((cos(az) * cos(el))*mag);  y = ((sin(az) * cos(el))*mag);  z = ((sin(el))*m
 tx = 2.pow((x * (992-fm_range)).round(1) / 992);
 ty = 2.pow((y * (992-fm_range)).round(1) / 992);
 tz = 2.pow((z * (992-fm_range)).round(1) / 992);
-rx = 2.pow((x * (992.neg+fm_range)).round(1) / 992);
-ry = 2.pow((y * (992.neg+fm_range)).round(1) / 992);
-rz = 2.pow((z * (992.neg+fm_range)).round(1) / 992);
+rx = 2.pow((x * ((992*2).neg+fm_range)).round(1) / 992);
+ry = 2.pow((y * ((992*2).neg+fm_range)).round(1) / 992);
+rz = 2.pow((z * ((992*2).neg+fm_range)).round(1) / 992);
 
 temper=(tx*ty*tz);
-amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal);
+amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal*fund.reciprocal);
 ret=(ret+(pi/iter)).wrap(pi.neg,pi);
 freq=(fund*55*tone*temper);
 
 sig1=((SinOsc.ar((freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign)))*
-		(Osc.ar(~wv.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+		(Osc.ar(~wv.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign)).fold2(shape)+(line*2)));
 
 sig2=((SinOsc.ar((freq*temper) , phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign)))*
-	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign)).fold2(shape)+(line*2)));
 
 sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign)))*
-	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign)).fold2(shape)+(line*2)));
 
 ////for no carrier sig, feedbackform waveform
 //sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 //sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 //sig3=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 
-pos=LFSaw.kr((pann_lfo*temper));
+pos1=LFSaw.kr((pann_lfo*tx),1);
+pos2=LFSaw.kr((pann_lfo*ty),0.5);
+pos3=LFSaw.kr((pann_lfo*tz),0.1);
 
-sig=(sig1+sig2+sig3);
-place=((x+y+z))/9.sqrt;
-
-wrappedOut.value(out0, Pan2.ar(2,LeakDC.ar(
-FreeVerb.ar((current*sig).fold2(limit), (mix*1), ((rx+ry+rz)/9.sqrt)), mul:set), pos:(pos+place).wrap2(1), level:(line+env)));
+sigx=(sigx+sig1);
+sigy=(sigy+sig3);
+sigz=(sigz+sig3);
 };
-
+wrappedOut.value(out0, Pan2.ar(LeakDC.ar(
+FreeVerb.ar((current*sigx).fold2(limit), (mix*1), rx), mul:set), pos:(pos1+x).wrap2(1), level:(line+env)));
+wrappedOut.value(out0, Pan2.ar(LeakDC.ar(
+FreeVerb.ar((current*sigy).fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), level:(line+env)));
+wrappedOut.value(out0, Pan2.ar(LeakDC.ar(
+FreeVerb.ar((current*sigz).fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), level:(line+env)));
 //az=(az+(pi/speakers)).wrap(pi.neg,pi);
 //az0=(az0+gl).wrap(pi.neg,pi);
 az=(az+gl).wrap(pi.neg,pi);
@@ -208,13 +213,13 @@ az0=(az0+gl).wrap(pi.neg,pi);
 (
 ~run=Synth.new(\tech).register;
 
-
+(
 ~run.set(\m,0, \n,1, \pann,0.1, \hat,8, \attack,100,
 
-	\limitb,0.5, \rate,2,
+	\limitb,0.7, \rate,2,
 
-	\gain,1,\tempo,1 , \dec,10, \out,0.rand, \mix,1, \limith,1,);
-
+	\gain,1,\tempo,1 , \dec,10, \out,0.rand, \mix,1, \limith,1);
+);
 
 (
 ~runs=Synth.new(\wave).register;
@@ -222,19 +227,19 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 (
 ~runs.set(
-	\shape,0.1, \resonance,0.1, \drive,0.01, \overdrive,0.01,
+	\shape,0.1, \resonance,0.01, \drive,0.01, \overdrive,1,
 
-	\limit,2, \mix,0.7, \key, 0, \fm_range,0,
+	\limit,2, \mix,0.1, \key, 0, \fm_range,1,
 
-	\mod,256, \pann_field, 2, \pann_lfo,128.reciprocal, \m,0, \n,1,
+	\mod,1/8, \pann_lfo,128.reciprocal, \m,0, \n,1,
 
-     \decay,4, \tempo,32, \attack,0.01,
+     \decay,2, \tempo,32, \attack,0.01,
 
 	 \fund,2,
 
 	\gain,1,
 
-	\line,0.05,
+	\line,0.01,
 
 	\out0, [0,1]
 ));
@@ -271,13 +276,13 @@ az0=(az0+gl).wrap(pi.neg,pi);
 var tempo;
 tempo = val.linlin(0, 127, 512.reciprocal, 16).round(512.reciprocal);
 tempo.postln;
-~run.set(\pann, tempo);
+~run.set(\pann, (tempo*4));
 ~runs.set(\mod,tempo);
 }, 0));
 
 (MIDIdef.cc(\knob1, {|val, num, chan|
 var tempo;
-tempo = val.linlin(0, 127, 1/4, 64).round(1/4);
+tempo = val.linlin(0, 127, 1, 64).round(1);
 tempo.postln;
 ~runs.set(\tempo,tempo);
 }, 1));
@@ -319,7 +324,7 @@ limit.postln;
 
 (MIDIdef.cc(\knob7, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 1, 1000);
+limit = val.linlin(0, 127, 0.1, 200);
 limit.postln;
 ~run.set(\attack,limit);
 }, 7));
@@ -355,14 +360,14 @@ limit.postln;
 
 (MIDIdef.cc(\knob12, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 0.01, 3.sqrt);
+limit = val.linlin(0, 127, 0.01, 10);
 limit.postln;
 ~run.set(\gain,limit);
 }, 12));
 
 (MIDIdef.cc(\knob13, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 0.01, 3.sqrt);
+limit = val.linlin(0, 127, 0.01, 10);
 limit.postln;
 ~runs.set(\gain,limit)
 }, 13));

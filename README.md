@@ -36,9 +36,9 @@ SC_PERCUSSION AND GEODESIC OCTAHEDRON
 
 simple definition for kick/hat, techno pulse percussion.
 
-simple revised definition for 'geodedic octahedron' generative, spatial lamdoma waveform
+(simple revised definition for 'geodedic octahedron' generative, spatial lamdoma waveform)
 
-artech script includes both in current state
+artech.scd script includes both in current state as percussion and drone
 
 
 /////////////////////////////////////////////////////////////////////////////////

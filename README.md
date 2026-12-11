@@ -4,9 +4,22 @@ https://www.academia.edu/34862244/Formalized_music_Xenakis
 
 https://www.lambdoma.com/
 
+//////////////////////////////////////////////////////////////////////////////
+
+SC_PERCUSSION AND GEODESIC OCTAHEDRON_(sc_artech.scd, geodesic octahedron.scd)
+
+
+
+simple definition for kick/hat, techno pulse percussion.
+
+(simple revised definition for 'geodedic octahedron' generative, spatial lamdoma waveform)
+
+artech.scd script includes both in current state as percussion and drone
+
+
 /////////////////////////////////////////////////////////
 
-SC_STOCHASTIC SYNTHESIS
+SC_STOCHASTIC SYNTHESIS_(sc_ambisonic synth)
 
 sc rain is an analog synthesizer written in SuperCollider digital computer language, for generative synthesis and production of spatial music.
 Script has following sections:
@@ -28,22 +41,10 @@ note sequence (index) array modulation (via polytope coordinate)
 or any other user dependent parameters.
 Current state of note sequence is random index of 12 vertice-polytope
 
-//////////////////////////////////////////////////////////////////////////////
-
-SC_PERCUSSION AND GEODESIC OCTAHEDRON
-
-
-
-simple definition for kick/hat, techno pulse percussion.
-
-(simple revised definition for 'geodedic octahedron' generative, spatial lamdoma waveform)
-
-artech.scd script includes both in current state as percussion and drone
-
 
 /////////////////////////////////////////////////////////////////////////////////
 
-SC_SAMPLING AND LOOPING
+SC_SAMPLING AND LOOPING_(sc_verbcoder_f, calcplot astronomikal.scd)
 
 verbkoder and calcplot scd script files, with definition for buffer file looper and sampler among other sound file renders.
 

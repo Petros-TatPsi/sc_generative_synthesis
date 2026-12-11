@@ -57,6 +57,7 @@ wt = signal.asWavetable;
 );
 )
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////2-sphere sound
+//////ppercusion
 (
 SynthDef(\tech, {
 arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1, dec=1, n=1, rate=1;
@@ -97,13 +98,14 @@ envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), ga
 
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
-Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix), tx, mul:limith.sqrt.reciprocal*1), mul:envh), cos(az)));
-Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix), ty, mul:limith.sqrt.reciprocal*1), mul:envh), sin(az)));
+Out.ar(0, PanAz.ar(3,LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix), tx, mul:limith.sqrt.reciprocal*1), mul:envh), control.real));
+Out.ar(0, PanAz.ar(3,LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix), ty, mul:limith.sqrt.reciprocal*1), mul:envh), control.imag));
 }).add;
 );
 
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////3-sphere sound
+////////drone
 (
 (~nv=0;~arrayv=56.collect{~nv=~nv+1;2.pow(~nv/56);
 	((~nv+1)/~nv)
@@ -146,9 +148,9 @@ var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, ton
 //var outx = NamedControl.kr(\outx, [0,1,2,3]);
 //var outy = NamedControl.kr(\outy, [1,3,0,2]);
 //var outz = NamedControl.kr(\outz, [1,3,0,2]);
-var outx = NamedControl.kr(\outx, [0,1,2,3]);
-var outy = NamedControl.kr(\outy, [2,3,4,5]);
-var outz = NamedControl.kr(\outz, [4,5,6,7]);
+var outx = NamedControl.kr(\outx, [0,1,2,3,4]);
+var outy = NamedControl.kr(\outy, [4,1,3,0,2]);
+var outz = NamedControl.kr(\outz, [1,3,0,2,4]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(1+0).reciprocal)), gain, doneAction:0);

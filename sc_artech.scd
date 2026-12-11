@@ -148,9 +148,9 @@ var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, ton
 //var outx = NamedControl.kr(\outx, [0,1,2,3]);
 //var outy = NamedControl.kr(\outy, [1,3,0,2]);
 //var outz = NamedControl.kr(\outz, [1,3,0,2]);
-var outx = NamedControl.kr(\outx, [0,1,2,3,4]);
-var outy = NamedControl.kr(\outy, [4,1,3,0,2]);
-var outz = NamedControl.kr(\outz, [1,3,0,2,4]);
+var outx = NamedControl.kr(\outx, [0,1,2,3]);
+var outy = NamedControl.kr(\outy, [1,3,0,2]);
+var outz = NamedControl.kr(\outz, [1,3,0,2]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(1+0).reciprocal)), gain, doneAction:0);
@@ -229,7 +229,7 @@ az0=(az0+gl).wrap(pi.neg,pi);
 ~run=Synth.new(\tech).register;
 
 
-~run.set(\m,1, \n,1, \pann,0.1, \hat,8, \attack,100,
+~run.set(\m,0, \n,1, \pann,0.1, \hat,8, \attack,100,
 
 	\limitb,0.5, \rate,2,
 
@@ -246,7 +246,7 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 	\limit,2, \mix,0.7, \key, 0, \fm_range,0,
 
-	\mod,256, \pann_field, 2, \pann_lfo,128.reciprocal, \m,0, \n,3,
+	\mod,256, \pann_field, 2, \pann_lfo,128.reciprocal, \m,0, \n,1,
 
      \decay,4, \tempo,32,
 
@@ -258,9 +258,9 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 	\line,0.05,
 
-	\outx, [0,1,2,3,4],
-	\outy, [4,1,3,0,2],
-	\outz, [1,3,0,2,4]));
+	\outx, [0,1,2,3],
+	\outy, [1,3,0,2],
+	\outz, [1,3,0,2]));
 )
 )
 
@@ -277,11 +277,11 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 (
 ~pann = Routine({loop{
-~runs.set(\outx, [0,1,2,3,4].rotate(5.rand));
+~runs.set(\outx, [0,1,2,3].rotate(4.rand));
 (4.reciprocal).wait;
-~runs.set(\outy, [4,1,3,0,2].rotate(5.rand));
+~runs.set(\outy, [1,3,0,2].rotate(4.rand));
 (4.reciprocal).wait;
-~runs.set(\outz, [1,3,0,2,4].rotate(5.rand));
+~runs.set(\outz, [1,3,0,2].rotate(4.rand));
 (2.reciprocal).wait;
 }});
 );
@@ -318,7 +318,7 @@ tempo.postln;
 
 (MIDIdef.cc(\knob3, {|val, num, chan|
 var gain;
-gain = val.linlin(0, 127, 0,4).round(1).asInteger;
+gain = val.linlin(0, 127, 0,2).round(1).asInteger;
 gain.postln;
 ~run.set(\m,gain);
 ~runs.set( \m,gain);

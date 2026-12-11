@@ -56,10 +56,10 @@ wt = signal.asWavetable;
 }.value;
 );
 )
-
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////2-sphere sound
 (
 SynthDef(\tech, {
-arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1, dec=1, n=1;
+arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1, dec=1, n=1, rate=1;
 var freqh, freqb, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, temper;
 var hx, hy, hz, tx, ty ,tz, az ,el, mx, my, control,group, angle=0pi;
 
@@ -76,16 +76,16 @@ hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
 group=(hx+hy+hz);
 
-x = ((cos(az) * cos(el)));
-y = ((sin(az) * cos(el)));
-z = ((sin(el)));
+x = ((cos(az) * cos(el)))*group;
+y = ((sin(az) * cos(el)))*group;
+z = ((sin(el)))*group;
 temper=(x*y*z);
 
 tx = 2.pow((x * 992.neg).round(1) / 992);
 ty = 2.pow((y * 992.neg).round(1) / 992);
 tz = 2.pow((z * 992.neg).round(1) / 992);
-freqb = tempo*(1 + 1.sqrt);
-freqh = hat*(1 + 1.sqrt)*tempo;
+freqb = rate;
+freqh = hat*rate;
 
 sigb =  (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limitb));
 sigb1 =  (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limitb));
@@ -95,19 +95,141 @@ sigh1 =  (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:1).fold2(limith)
 envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh*tempo)), levelScale:gain);
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), gate: Trig.kr(Impulse.kr(freqb*tempo)), levelScale:gain);
 
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal*1), mul:envb*1));
-Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal*1), mul:envh*1),x));
-Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal*1), mul:envh*1),y));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix), tz, mul:limitb.sqrt.reciprocal*1), mul:envb));
+Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix), tx, mul:limith.sqrt.reciprocal*1), mul:envh), cos(az)));
+Out.ar(1, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix), ty, mul:limith.sqrt.reciprocal*1), mul:envh), sin(az)));
 }).add;
 );
+
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////3-sphere sound
+(
+(~nv=0;~arrayv=56.collect{~nv=~nv+1;2.pow(~nv/56);
+	((~nv+1)/~nv)
+	//var set;~n=~n+1; set=2.pow(~n/56);
+	//((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))
+};
+~bufferSizev = 2048*8;
+~signalSizev = 1024*8);
+( ~wv= Buffer.alloc(s,~bufferSizev);
+{var signal, wt, ph=[0pi];
+signal=Signal.sineFill(~signalSizev,~arrayv,ph);  wt = signal.asWavetable;  ~wv.loadCollection(wt);
+	signal.plot;
+}.value;
+)
+)
+
+
+
+(
+SynthDef(\wave, {
+arg m=1, n=1, mix=0.1, gain=5, fund=2, mod=0.1, pann_lfo=1, drive=0.01, limit=1, tempo=1, key=0,
+	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=5, line=0.1, fm_range=0;
+
+var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
+var si=(2pi - (2pi / ((1 + 2.sqrt))));
+var ret=0, iter=3, speakers=8, set, pos1, pos2, pos3, current;
+var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0;
+var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, tone,mag=2;
+////8ch ring on x,y,z of octahedron, that is xy plane, xz plane and yz plane
+////outx is xy plane, outy is xz plane, outz is yz plane
+//var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
+//var outy = NamedControl.kr(\outy, [0,8,9,10,4,11,12,13]);
+//var outz = NamedControl.kr(\outz, [2,14,9,15,6,16,12,17]);
+//[0,1,2,3,4,5,6,7]
+//[2,3,4,5,6,7,8,9]
+//[4,5,6,7,8,9,10,11]
+///for eficiency geodesic rings are compresed to 8 channels of three instances
+///for which routine rotates to plane phases
+///quad tetrahedron for further compression under same named control princible
+//var outx = NamedControl.kr(\outx, [0,1,2,3]);
+//var outy = NamedControl.kr(\outy, [1,3,0,2]);
+//var outz = NamedControl.kr(\outz, [1,3,0,2]);
+var outx = NamedControl.kr(\outx, [0,1,2,3]);
+var outy = NamedControl.kr(\outy, [2,3,4,5]);
+var outz = NamedControl.kr(\outz, [4,5,6,7]);
+var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
+
+env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(1+0).reciprocal)), gain, doneAction:0);
+//env=1;
+
+pann=LFSaw.kr(mod, mul: 0.5pi);
+//control=exp(Complex(0,1)*pann);
+//el = (control.imag*0.5pi);
+el = pann;
+current=(Saw.ar(fund).fold2(drive)+overdrive);
+tone=2.pow(key/12);
+
+speakers.do{
+ret=az0;
+iter.do{
+//az = (az+(pi/iter)).wrap(az0, (az0+(pi/speakers)));
+az = (az+si).wrap(az0, (az0+(pi/speakers)));
+el = (el+gl).wrap2(0.5pi);
+
+hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+hz=(Complex(sin(el*n),sin(el*n)).rho);
+set=(hx+hy+hz);
+
+x = ((cos(az) * cos(el))*mag);  y = ((sin(az) * cos(el))*mag);  z = ((sin(el))*mag);
+
+tx = 2.pow((x * (992-fm_range)).round(1) / 992);
+ty = 2.pow((y * (992-fm_range)).round(1) / 992);
+tz = 2.pow((z * (992-fm_range)).round(1) / 992);
+rx = 2.pow((x * (992.neg+fm_range)).round(1) / 992);
+ry = 2.pow((y * (992.neg+fm_range)).round(1) / 992);
+rz = 2.pow((z * (992.neg+fm_range)).round(1) / 992);
+
+
+temper=(tx*ty*tz);
+amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal);
+ret=(ret+(pi/iter)).wrap(pi.neg,pi);
+freq=(fund*55*tone*temper);
+
+sig1=((SinOsc.ar((freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign)))*
+		(Osc.ar(~wv.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+
+sig2=((SinOsc.ar((freq*temper) , phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign)))*
+	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+
+sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign)))*
+	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+(line*2)));
+
+////for no carrier sig, feedbackform waveform
+//sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
+//sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
+//sig3=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
+
+pos1=LFSaw.kr((pann_lfo*tx), iphase:1);
+pos2=LFSaw.kr((pann_lfo*ty), iphase:0.5);
+pos3=LFSaw.kr((pann_lfo*tz), iphase:0.5);
+
+};
+
+wrappedOut.value(outx, PanAz.ar(4,LeakDC.ar(
+FreeVerb.ar((current*sig1).fold2(limit), (mix*1), rx), mul:set), pos:(pos1+x).wrap2(1), width:(pann_field), level:(line+env)));
+wrappedOut.value(outy, PanAz.ar(4,LeakDC.ar(
+FreeVerb.ar((current*sig2).fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
+wrappedOut.value(outz, PanAz.ar(4,LeakDC.ar(
+FreeVerb.ar((current*sig3).fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
+//az=(az+(pi/speakers)).wrap(pi.neg,pi);
+//az0=(az0+gl).wrap(pi.neg,pi);
+az=(az+gl).wrap(pi.neg,pi);
+az0=(az0+gl).wrap(pi.neg,pi);
+}
+}).add;
+);
+
+
 (
 ~run=Synth.new(\tech).register;
 
 
 ~run.set(\m,1, \n,1, \pann,0.1, \hat,8, \attack,100,
 
-	\limitb,0.5,
+	\limitb,0.5, \rate,2,
 
 	\gain,1,\tempo,1 , \dec,10, \out,0.rand, \mix,1, \limith,1,);
 
@@ -359,155 +481,34 @@ ton.postln;
 
 
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////δρονο
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ///////////////capacitance mode array for animatory control note
 /*(~gold = (2pi - (2pi / ((1 + 5.sqrt) / 2))); ~silver = (2pi - (2pi / ((1 + 2.sqrt)))));
 ~count=16; thisThread.randSeed = 1923; ~nth=0; ~nph=0;
 ~a=~count.collect{~nth=(~nth+(pi/~count)).wrap(0,0.5pi)}; ~b=~count.collect{~nph=(~nph+(0.5pi/~count)).wrap(0,0.5pi)};
 ~theta=~count.collect{|i| ~a.[i]}; ~phi=~count.collect{|i| ~b.[i]};*/
 /////////////spherical harmonic torus collapse on z at harmonics 1,3,5,7....
-(
-(~nv=0;~arrayv=56.collect{~nv=~nv+1;2.pow(~nv/56);
-	((~nv+1)/~nv)
-	//var set;~n=~n+1; set=2.pow(~n/56);
-	//((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))
-};
-~bufferSizev = 2048*8;
-~signalSizev = 1024*8);
-( ~wv= Buffer.alloc(s,~bufferSizev);
-{var signal, wt, ph=[0pi];
-signal=Signal.sineFill(~signalSizev,~arrayv,ph);  wt = signal.asWavetable;  ~wv.loadCollection(wt);
-	signal.plot;
-}.value;
-)
-)
-
-
-
-(
-SynthDef(\wave, {
-arg m=1, n=1, mix=0.1, gain=5, fund=2, mod=0.1, pann_lfo=1, drive=0.01, limit=1, tempo=1, key=0,
-	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=5, line=0.1, fm_range=0;
-
-var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
-var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var ret=0, iter=3, speakers=8, set, pos1, pos2, pos3, current;
-var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0, az0=0;
-var tx, ty, tz, hx, hy, hz, rx, ry, rz, sig1, sig2, sig3, temper, env, freq, tone,mag=2;
-////8ch ring on x,y,z of octahedron, that is xy plane, xz plane and yz plane
-////outx is xy plane, outy is xz plane, outz is yz plane
-//var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
-//var outy = NamedControl.kr(\outy, [0,8,9,10,4,11,12,13]);
-//var outz = NamedControl.kr(\outz, [2,14,9,15,6,16,12,17]);
-//[0,1,2,3,4,5,6,7]
-//[2,3,4,5,6,7,8,9]
-//[4,5,6,7,8,9,10,11]
-///for eficiency geodesic rings are compresed to 8 channels of three instances
-///for which routine rotates to plane phases
-///quad tetrahedron for further compression under same named control princible
-//var outx = NamedControl.kr(\outx, [0,1,2,3]);
-//var outy = NamedControl.kr(\outy, [1,3,0,2]);
-//var outz = NamedControl.kr(\outz, [1,3,0,2]);
-var outx = NamedControl.kr(\outx, [0,1,2,3]);
-var outy = NamedControl.kr(\outy, [2,3,4,5]);
-var outz = NamedControl.kr(\outz, [4,5,6,7]);
-var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
-
-env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr(tempo*(1+0).reciprocal)), gain, doneAction:0);
-//env=1;
-
-pann=LFSaw.kr(mod, mul: 0.5pi);
-//control=exp(Complex(0,1)*pann);
-//el = (control.imag*0.5pi);
-el = pann;
-current=(Saw.ar(fund).fold2(drive)+overdrive);
-tone=2.pow(key/12);
-
-speakers.do{
-ret=az0;
-iter.do{
-//az = (az+(pi/iter)).wrap(az0, (az0+(pi/speakers)));
-az = (az+si).wrap(az0, (az0+(pi/speakers)));
-el = (el+gl).wrap2(0.5pi);
-
-hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
-hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
-hz=(Complex(sin(el*n),sin(el*n)).rho);
-set=(hx+hy+hz);
-
-x = ((cos(az) * cos(el))*mag);  y = ((sin(az) * cos(el))*mag);  z = ((sin(el))*mag);
-
-tx = 2.pow((x * (992-fm_range)).round(1) / 992);
-ty = 2.pow((y * (992-fm_range)).round(1) / 992);
-tz = 2.pow((z * (992-fm_range)).round(1) / 992);
-rx = 2.pow((x * (992.neg+fm_range)).round(1) / 992);
-ry = 2.pow((y * (992.neg+fm_range)).round(1) / 992);
-rz = 2.pow((z * (992.neg+fm_range)).round(1) / 992);
-
-
-temper=(tx*ty*tz);
-amp=(tone.reciprocal*temper.reciprocal * iter.reciprocal* speakers.reciprocal);
-ret=(ret+(pi/iter)).wrap(pi.neg,pi);
-freq=(fund*55*tone*temper);
-
-sig1=((SinOsc.ar((freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign)))*
-		(Osc.ar(~wv.bufnum, (freq*temper) , phase:((ret+(x*pi)).wrap(pi.neg,pi)), mul:(amp*x.sign*temper.reciprocal)).fold2(shape)+(line*2)));
-
-sig2=((SinOsc.ar((freq*temper) , phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign)))*
-	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(y*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*y.sign*temper.reciprocal)).fold2(shape)+(line*2)));
-
-sig3=((SinOsc.ar((freq*temper) , phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign)))*
-	(Osc.ar(~wv.bufnum, (freq*temper), phase:((ret+(z*pi)+0.5pi).wrap(pi.neg,pi)), mul:(amp*z.sign*temper.reciprocal)).fold2(shape)+(line*2)));
-
-////for no carrier sig, feedbackform waveform
-//sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
-//sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
-//sig3=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
-
-pos1=LFSaw.kr((pann_lfo*tx), iphase:1);
-pos2=LFSaw.kr((pann_lfo*ty), iphase:0.5);
-pos3=LFSaw.kr((pann_lfo*tz), iphase:0.5);
-
-};
-
-wrappedOut.value(outx, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar((current*sig1).fold2(limit), (mix*1), rx), mul:set), pos:(pos1+x).wrap2(1), width:(pann_field), level:(line+env)));
-wrappedOut.value(outy, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar((current*sig2).fold2(limit), (mix*1), ry), mul:set), pos:(pos2+y).wrap2(1), width:(pann_field), level:(line+env)));
-wrappedOut.value(outz, PanAz.ar(4,LeakDC.ar(
-FreeVerb.ar((current*sig3).fold2(limit), (mix*1), rz), mul:set), pos:(pos3+z).wrap2(1), width:(pann_field), level:(line+env)));
-//az=(az+(pi/speakers)).wrap(pi.neg,pi);
-//az0=(az0+gl).wrap(pi.neg,pi);
-az=(az+gl).wrap(pi.neg,pi);
-az0=(az0+gl).wrap(pi.neg,pi);
-}
-}).add;
-);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////notes

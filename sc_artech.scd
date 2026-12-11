@@ -258,9 +258,9 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 	\line,0.05,
 
-	\outx, [0,1,2,3],
-	\outy, [2,3,4,5],
-	\outz, [4,5,6,7]));
+	\outx, [0,1,2,3,4],
+	\outy, [4,1,3,0,2],
+	\outz, [1,3,0,2,4]));
 )
 )
 
@@ -277,11 +277,11 @@ az0=(az0+gl).wrap(pi.neg,pi);
 
 (
 ~pann = Routine({loop{
-~runs.set(\outx, [0,1,2,3].rotate(24.rand));
+~runs.set(\outx, [0,1,2,3,4].rotate(5.rand));
 (4.reciprocal).wait;
-~runs.set(\outy, [2,3,4,5].rotate(24.rand));
+~runs.set(\outy, [4,1,3,0,2].rotate(5.rand));
 (4.reciprocal).wait;
-~runs.set(\outz, [4,5,6,7].rotate(24.rand));
+~runs.set(\outz, [1,3,0,2,4].rotate(5.rand));
 (2.reciprocal).wait;
 }});
 );
